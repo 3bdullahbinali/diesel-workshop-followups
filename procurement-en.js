@@ -1,5 +1,10 @@
 /* Interface labels only; operational translations remain in the connected sheet. */
 Object.assign(window.WorkshopEnglish, {
+  "تغطية بنود طلب الشراء": "PR line coverage",
+  "كمية الطلب": "Requested quantity",
+  "المغطى بأوامر الشراء": "Quantity covered by LPOs",
+  "سطر SAP": "SAP line",
+  "كود الصنف": "Material code",
   "معاملات الشراء": "Procurement transactions",
   "جميع المعاملات": "All transactions",
   "عرض جميع المعاملات": "Show all transactions",

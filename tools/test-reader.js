@@ -74,5 +74,23 @@ check('حالة المتابعة لا تلغي كميات الاستلام ال�
 try { O.attach(orderData, [Object.assign([...orderRow], {6:'حالة خاطئة'})], []); check('حالة أمر مجهولة تُرفض', false); }
 catch (error) { check('حالة أمر مجهولة تُرفض مع السبب', error.message.includes('حالة أمر شراء غير معروفة: حالة خاطئة')); }
 
+// Match PR material/unit within the linked orders; LPO line numbering starts afresh.
+const requestRows = [['PR1',10,'A','ROL',5,2],['PR1',20,'B','ROL',10]];
+const pending = {...snap,items:[read({7:'PR1',3:'بانتظار LPO'})]};
+const orders = ['L1','L2','L3','L4'].map(n => [n,'x1','','','','','delivery',true]);
+const lines = [['L1',1,'A','A','rol',5,0],['L2',1,'B','B','ROL',6,0]];
+const extra = ['L3',1,'B','B','ROL',4,0];
+const covered = (ls, os=orders, rs=requestRows) => O.attach(pending,os,ls,rs).items[0];
+check('جزء من الكمية لا يكمل الطلب',covered(lines).procurement.stage==='lpo_pending');
+check('تراكم أوامر مختلفة يغطي السطر الأخير',covered([...lines,extra]).stage==='delivery');
+check('إعادة القراءة لا تضاعف الكميات',covered([...lines,extra]).procurement.coverage[1].ordered===10);
+check('كمية إضافية لصنف آخر لا تعوض النقص',covered([...lines,[...extra.slice(0,2),'A','A','ROL',20,0]]).stage==='lpo_pending');
+check('اختلاف الوحدة لا يغطي البند',covered([...lines,Object.assign([...extra],{4:'M'})]).stage==='lpo_pending');
+check('الأمر الملغى لا يغطي البند',covered([...lines,extra],orders.map((o,i)=>i===2?Object.assign([...o],{6:'cancelled'}):o)).stage==='lpo_pending');
+check('الاستلام الجزئي يحفظ مرحلته',covered([...lines,Object.assign([...extra],{6:1})]).stage==='partial_delivery');
+check('تأكيد الاستلام الكامل ينتظر الإغلاق',covered([...lines,extra].map(l=>Object.assign([...l],{6:l[5]}))).stage==='closure');
+check('القائمة الناقصة تترك الطلب يدوياً',!covered(lines,orders,requestRows.slice(0,1)).procurement.coverage);
+check('الأصناف المتكررة دون ربط صريح تبقى يدوية',!covered(lines,orders,[requestRows[0],['PR1',20,'A','ROL',10]]).procurement.coverage);
+
 console.log(failures ? `\nفشل ${failures} اختباراً.` : `\nنجحت جميع اختبارات القارئ.`);
 process.exit(failures ? 1 : 0);

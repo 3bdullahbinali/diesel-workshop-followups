@@ -27,6 +27,7 @@
   function activeOrderStages(meta) {
     if (meta.stage !== 'lpo_pending' || model.transactionType(meta) !== 'pr') return [];
     const states = new Set((meta.orders || []).map(order => order.receiptState));
+    if (meta.coverage?.some(line => line.ordered > line.received) && !states.has('partial_delivery')) states.add('delivery');
     return ['delivery', 'partial_delivery'].filter(id => states.has(id));
   }
   function matchesStage(row, id, options) {
@@ -77,6 +78,16 @@
     if(transactionType!=='pr')return escape(typeLabels[transactionType]);
     return meta.kind==='planning'?'احتياج مستقبلي':'رقم PR لم يصدر';
   }
+  function coverageDetails(meta) {
+    if (!meta.coverage) return '';
+    const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO'];
+    const rows = meta.coverage.map(line => {
+      const fields = [line.sap, line.code, line.unit, line.required, line.ordered, Math.max(0, line.required - line.ordered)];
+      return '<tr>' + fields.map(value => '<td>'+escape(value)+'</td>').join('') + '</tr>';
+    });
+    return '<div class="detail-full delivery-table-wrap"><h4>تغطية بنود طلب الشراء</h4><table class="delivery-table"><thead><tr>' +
+      headings.map(label => '<th scope="col">'+label+'</th>').join('') + '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+  }
   function orderDetails(meta){
     const orders=meta.orders||[];
     if(model.transactionType(meta)==='petty_cash'&&!orders.length)return '';
@@ -87,7 +98,7 @@
   function detailRow(row){
     const {item,meta,linked}=row;
     const sources=item.sources.map(s=>`<li><span class="source-title">${escape(s.title)}</span><span class="source-locator">${escape(s.locator)} · <bdi>${escape(date(s.date))}</bdi></span></li>`).join('');
-    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid"><div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
+    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid"><div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${coverageDetails(meta)}${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
   }
   function renderRows(){
     if(!feed)return;

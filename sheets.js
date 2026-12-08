@@ -190,9 +190,10 @@
       .catch(()=>null);
     const readOrders=config.orderSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.orderSheetId,'A1:K5001').then(r=>tableRows(r,root.WorkshopOrders.orderHeaders));
     const readLines=config.deliverySheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.deliverySheetId,'A1:J20001').then(r=>tableRows(r,root.WorkshopOrders.lineHeaders));
+    const readRequestLines=config.requestLineSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.requestLineSheetId,'A1:F20001').then(r=>tableRows(r,root.WorkshopOrders.requestLineHeaders));
     // AA:AB add transaction type/phase; older sheets remain valid unchanged.
-    const [main,refs,english,orders,lines,letters,equipment,jobs]=await Promise.all([query(config.spreadsheetId,config.mainSheetId,'A1:AB5001'),query(config.spreadsheetId,config.sourceSheetId,'A1:E20001'),translations,readOrders,readLines,readLetters,readEquipment,readJobs]);
-    const result=root.WorkshopOrders.attach(merge(snapshot,tableRows(main,headers,[...optionalHeaders,...transactionHeaders]),tableRows(refs,sourceHeaders)),orders,lines);
+    const [main,refs,english,orders,lines,letters,equipment,jobs,requestLines]=await Promise.all([query(config.spreadsheetId,config.mainSheetId,'A1:AB5001'),query(config.spreadsheetId,config.sourceSheetId,'A1:E20001'),translations,readOrders,readLines,readLetters,readEquipment,readJobs,readRequestLines]);
+    const result=root.WorkshopOrders.attach(merge(snapshot,tableRows(main,headers,[...optionalHeaders,...transactionHeaders]),tableRows(refs,sourceHeaders)),orders,lines,requestLines);
     result.translations=english;
     result.letters=letters;
     result.lettersError=lettersError;

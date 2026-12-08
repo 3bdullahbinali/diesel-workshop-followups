@@ -2,6 +2,7 @@
 (function(root){
   const orderHeaders=['رقم LPO','معرّف البند','المورد','تاريخ الإصدار','قيمة الأمر بالدرهم','موعد التوريد','حالة الأمر','بنود الأمر مكتملة','تاريخ آخر استلام','آخر تعديل بتوقيت الإمارات','ملاحظات'];
   const lineHeaders=['رقم LPO','رقم البند','كود الصنف','الوصف','الوحدة','الكمية المطلوبة','الكمية المستلمة','الكمية المتبقية','تاريخ آخر استلام','ملاحظات'];
+  const requestLineHeaders=['رقم PR','سطر SAP','كود الصنف','الوحدة','الكمية المطلوبة','إجمالي عدد بنود الطلب'];
   const states={delivery:'بانتظار التوريد',partial_delivery:'استلام جزئي',received:'مستلم بالكامل',closed_unreceived:'مغلق — المتبقي غير مستلم',cancelled:'ملغى',coordination:'بانتظار المتابعة',unknown:'بحاجة لتأكيد الاستلام'};
   const text=value=>String(value??'').trim();
   const present=value=>value!=null&&value!=='';
@@ -30,7 +31,41 @@
     if(hasReceipts)return 'partial_delivery';
     return order.state;
   }
-  function attach(data,orderRows,lineRows){
+  // A declared original line count is the opt-in. Incomplete or ambiguous
+  // catalogues leave the saved stage in control, independently for each PR.
+  function requestCoverage(rows, orders) {
+    if (!rows.length) return null;
+    const counts = new Set(rows.filter(r => present(r[5])).map(r => Number(r[5])));
+    if (counts.size !== 1 || !counts.has(rows.length)) return null;
+    const byCode = new Map();
+    const sapLines = new Set();
+    for (const row of rows) {
+      const sap = text(row[1]), code = text(row[2]), unit = text(row[3]).toUpperCase();
+      const required = Number(row[4]);
+      if (!sap || !code || !unit || !Number.isFinite(required) || required <= 0 ||
+          sapLines.has(sap) || byCode.has(code)) return null;
+      sapLines.add(sap);
+      byCode.set(code, {sap, code, unit, required, ordered:0, received:0});
+    }
+    for (const order of orders) {
+      if (order.state === 'cancelled') continue;
+      for (const line of order.lines) {
+        const entry = byCode.get(line.itemCode);
+        if (!entry || entry.unit !== line.unit.toUpperCase()) continue;
+        const received = order.receiptState === 'received' ? line.ordered : (line.received || 0);
+        entry.ordered += order.state === 'closed_unreceived' ? received : line.ordered;
+        entry.received += received;
+      }
+    }
+    return [...byCode.values()];
+  }
+  function attach(data,orderRows,lineRows,requestRows=[]){
+    const catalogues = new Map();
+    for (const row of requestRows) {
+      const pr = text(row[0]);
+      if (!catalogues.has(pr)) catalogues.set(pr, []);
+      catalogues.get(pr).push(row);
+    }
     const byItem=new Map(data.items.map(item=>[item.id,item]));
     const orders=new Map();
     for(const row of orderRows){
@@ -66,6 +101,22 @@
         list.push({lpoNumber:legacy,itemId:item.id,state:'unknown',linesComplete:false,lines:[],legacy:true});
       }
       item.procurement.orders=list.map(order=>({...order,receiptState:summarize(order)}));
+      const meta = item.procurement;
+      const managedStages = ['lpo_pending','delivery','partial_delivery'];
+      if (meta.kind === 'pr' && managedStages.includes(meta.stage) && managedStages.includes(item.stage)) {
+        const coverage = requestCoverage(catalogues.get(meta.prNumber) || [], meta.orders);
+        if (coverage) {
+          meta.coverage = coverage;
+          let next = 'lpo_pending';
+          if (coverage.every(line => line.ordered >= line.required)) {
+            next = 'delivery';
+            if (coverage.some(line => line.received > 0)) next = 'partial_delivery';
+            if (coverage.every(line => line.received >= line.required)) next = 'closure';
+          }
+          meta.stage = item.stage = next;
+          continue;
+        }
+      }
       // Never infer PR closure from one LPO, or from an incomplete catalogue of lines.
       if(item.procurement.stage==='delivery'&&list.some(order=>['partial_delivery','received'].includes(summarize(order)))){
         item.procurement.stage='partial_delivery';
@@ -75,5 +126,5 @@
     result.updatedAt=[result.updatedAt,...[...orders.values()].map(order=>order.updatedAt)].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
     return result;
   }
-  root.WorkshopOrders={orderHeaders,lineHeaders,states,summarize,attach};
+  root.WorkshopOrders={orderHeaders,lineHeaders,requestLineHeaders,states,summarize,attach};
 })(globalThis);
