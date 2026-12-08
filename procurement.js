@@ -25,8 +25,11 @@
   }
   const groupStage=(row,options)=>options.some(([id])=>id===rowStage(row))?rowStage(row):'other';
   function activeOrderStages(meta) {
-    if (meta.stage !== 'lpo_pending' || model.transactionType(meta) !== 'pr') return [];
+    if (model.transactionType(meta) !== 'pr') return [];
+    if (meta.coverage?.length && meta.coverage.every(line => line.received >= line.required)) return ['full_receipt'];
+    if (meta.stage !== 'lpo_pending') return [];
     const states = new Set((meta.orders || []).map(order => order.receiptState));
+    if (meta.coverage?.some(line => line.received > 0)) states.add('partial_delivery');
     if (meta.coverage?.some(line => line.ordered > line.received) && !states.has('partial_delivery')) states.add('delivery');
     return ['delivery', 'partial_delivery'].filter(id => states.has(id));
   }
@@ -80,9 +83,9 @@
   }
   function coverageDetails(meta) {
     if (!meta.coverage) return '';
-    const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO'];
+    const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO','المستلم','المتبقي للاستلام من الطلب'];
     const rows = meta.coverage.map(line => {
-      const fields = [line.sap, line.code, line.unit, line.required, line.ordered, Math.max(0, line.required - line.ordered)];
+      const fields = [line.sap, line.code, line.unit, line.required, line.ordered, Math.max(0, line.required - line.ordered), line.received, Math.max(0, line.required - line.received)];
       return '<tr>' + fields.map(value => '<td>'+escape(value)+'</td>').join('') + '</tr>';
     });
     return '<div class="detail-full delivery-table-wrap"><h4>تغطية بنود طلب الشراء</h4><table class="delivery-table"><thead><tr>' +

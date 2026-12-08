@@ -1,5 +1,7 @@
 /* Interface labels only; operational translations remain in the connected sheet. */
 Object.assign(window.WorkshopEnglish, {
+  "استلام كامل": "Fully received",
+  "المتبقي للاستلام من الطلب": "PR quantity still to receive",
   "تغطية بنود طلب الشراء": "PR line coverage",
   "كمية الطلب": "Requested quantity",
   "المغطى بأوامر الشراء": "Quantity covered by LPOs",
