@@ -8,10 +8,10 @@
   const number=value=>typeof value==='number'?new Intl.NumberFormat('en-AE').format(value):'غير مسجل';
   const parties={all:'كل الأطراف',...S.parties,unspecified:'الطرف غير محدد'};
   const general={all:'الكل',...Object.fromEntries(F.generalCategories.map(id=>[id,F.homeLabels[id]]))};
-  const completion={all:'الكل',completed:P.stageLabels.completed,received:P.stageLabels.received,closed_unreceived:P.stageLabels.closed_unreceived};
+  const completion={all:'الكل',paid_closed:P.paidClosureLabel,completed:P.stageLabels.completed,received:P.stageLabels.received,closed_unreceived:P.stageLabels.closed_unreceived};
   let feed=null, entries=[], kind='all', category='all', detail='all', query='';
   const expanded=new Set();
-  const endState=entry=>['completed','received','closed_unreceived'].includes(entry.record.stage)?entry.record.stage:'completed';
+  const endState=entry=>P.isPaidClosed(entry.record)?'paid_closed':['completed','received','closed_unreceived'].includes(entry.record.stage)?entry.record.stage:'completed';
   function detailLabels(){
     if(kind==='general'&&category==='coordination')return F.coordinationLabels;
     if(kind==='general'&&category==='technical')return parties;
@@ -39,7 +39,7 @@
     const item=entry.record,meta=item.procurement,job=F.jobFor(item,feed),linked=meta?.kind==='linked';
     const editable=window.WorkshopAdmin?.canEdit();
     const linkedJobs=(feed.jobs||[]).filter(job=>job.taskId===item.id);
-    const closureLabel=linked?'متابعة مرتبطة بطلب شراء — مكتملة':P.stageLabels[endState(entry)];
+    const closureLabel=linked?'متابعة مرتبطة بطلب شراء — مكتملة':completion[endState(entry)];
     const ref=meta?.prNumber?'PR '+meta.prNumber:item.reference;
     const field=(label,value)=>`<div><dt>${escape(label)}</dt><dd>${escape(value||'غير مسجل')}</dd></div>`;
     const purchase=meta?`<dl class="archive-meta">${field('القيمة — درهم',number(meta.amountAed))}${field('بند الموازنة',meta.budgetCode)}${field('رقم PR',meta.prNumber)}</dl>`:'';
@@ -103,6 +103,10 @@
     const node=event.target;if(!node.matches('details[data-archive-detail]')||!node.isConnected)return;
     if(node.open)expanded.add(node.dataset.archiveDetail);else expanded.delete(node.dataset.archiveDetail);
   },true);
+  $('pr-paid-closed').addEventListener('click',()=>{
+    kind='procurement'; category='all'; detail='paid_closed'; query='';
+    $('archive-search').value=''; window.WorkshopViews.select('closed'); render();
+  });
   window.WorkshopArchive={get list(){return entries;},render,reveal(key){
     const entry=entries.find(entry=>entry.key===key);if(!entry)return;
     kind=entry.kind;category=entry.kind==='general'?entry.category:'all';detail='all';query='';$('archive-search').value='';expanded.add(key);

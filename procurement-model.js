@@ -32,7 +32,17 @@
       return order || ({high:0,medium:1,low:2}[a.item.priority]-{high:0,medium:1,low:2}[b.item.priority]) || b.item.informationDate.localeCompare(a.item.informationDate) || a.item.id.localeCompare(b.item.id);
     });
   }
+  // Persist the explicit settlement confirmation with the existing closed stage.
+  const paidClosureLabel = 'مغلق — اكتملت التوقيعات واستلم جميع الموردين مستحقاتهم';
+  function isPaidClosed(item) {
+    return item?.stage === 'received' && item.procurement?.stage === 'received' &&
+      String(item.notes || '').split('\n').includes(paidClosureLabel);
+  }
+  function confirmPaidClosure(item) {
+    item.stage = item.procurement.stage = 'received';
+    if (!isPaidClosed(item)) item.notes = [item.notes, paidClosureLabel].filter(Boolean).join('\n');
+  }
   function metrics(rows){return {numbered:rows.filter(x=>['pr','dpr'].includes(x.meta.kind)).length,unnumbered:rows.filter(x=>x.meta.kind==='unregistered').length,quotes:rows.filter(x=>x.meta.stage==='quotes').length,received:rows.filter(x=>displayStage(x.meta.stage)==='offers_evaluation').length};}
-  root.WorkshopProcurement={stages,primaryStages,secondaryStages,stageLabels,displayStage,isPurchaseRelated,isClosed,getRows,metrics,transactionTypes,transactionLabels,transactionType,pettyCashStages,cashStage,stageLabel};
+  root.WorkshopProcurement={paidClosureLabel,isPaidClosed,confirmPaidClosure,stages,primaryStages,secondaryStages,stageLabels,displayStage,isPurchaseRelated,isClosed,getRows,metrics,transactionTypes,transactionLabels,transactionType,pettyCashStages,cashStage,stageLabel};
 })(globalThis);
 

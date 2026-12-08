@@ -85,7 +85,13 @@
     // Reader aliases use the same labels as the write API. Preserve their meaning.
     const purchaseKind=({unregistered:'unnumbered',request:'unnumbered',lpo_only:'lpo'}[meta?.kind]||meta?.kind);
     options($('admin-pr-kind'), kinds, kinds[purchaseKind] ? purchaseKind : 'pr');
-    options($('admin-pr-stage'), window.WorkshopSheets.stages, meta?.stage || item?.stage || 'preparation');
+    const P = window.WorkshopProcurement;
+    const purchaseStages = {...window.WorkshopSheets.stages};
+    if (meta && P.transactionType(meta)==='pr' && meta.kind!=='linked' &&
+        (!meta.coverage || meta.coverage.every(line => line.received >= line.required))) {
+      purchaseStages.paid_closed = P.paidClosureLabel;
+    }
+    options($('admin-pr-stage'), purchaseStages, P.isPaidClosed(item) ? 'paid_closed' : meta?.stage || item?.stage || 'preparation');
     options($('admin-pr-basis'), {'': 'غير مسجل', ...bases}, meta?.amountBasis || '');
     $('admin-title').value = item?.title || '';
     $('admin-action').value = item?.action || '';
@@ -181,6 +187,13 @@
         budgetCode: $('admin-pr-budget').value.trim(),
         amountNote: $('admin-pr-note').value.trim()
       };
+    }
+    const P = window.WorkshopProcurement;
+    if (item.procurement?.stage === 'paid_closed') {
+      P.confirmPaidClosure(item);
+    } else if (P.isPaidClosed(editing)) {
+      item.notes = item.notes.split('\n').filter(line => line !== P.paidClosureLabel).join('\n');
+      if (item.stage === 'received') item.stage = item.procurement.stage;
     }
     return item;
   }

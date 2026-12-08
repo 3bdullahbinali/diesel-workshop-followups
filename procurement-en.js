@@ -1,5 +1,7 @@
 /* Interface labels only; operational translations remain in the connected sheet. */
 Object.assign(window.WorkshopEnglish, {
+  "مغلق — تم سداد المستحقات": "Closed — payments settled",
+  "مغلق — اكتملت التوقيعات واستلم جميع الموردين مستحقاتهم": "Closed — documents signed and all suppliers paid",
   "استلام كامل": "Fully received",
   "المتبقي للاستلام من الطلب": "PR quantity still to receive",
   "تغطية بنود طلب الشراء": "PR line coverage",
