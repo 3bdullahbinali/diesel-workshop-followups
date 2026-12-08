@@ -27,8 +27,14 @@
   function activeOrderStages(meta) {
     if (model.transactionType(meta) !== 'pr') return [];
     if (meta.coverage?.length && meta.coverage.every(line => line.received >= line.required)) return ['full_receipt'];
-    if (meta.stage !== 'lpo_pending') return [];
     const states = new Set((meta.orders || []).map(order => order.receiptState));
+    if (meta.stage === 'closure') {
+      const partial = states.has('partial_delivery') ||
+        (states.has('received') && states.has('delivery')) ||
+        meta.coverage?.some(line => line.received > 0);
+      return ['delivery', 'partial_delivery'].filter(id => id === 'delivery' ? states.has(id) : partial);
+    }
+    if (meta.stage !== 'lpo_pending') return [];
     if (meta.coverage?.some(line => line.received > 0)) states.add('partial_delivery');
     if (meta.coverage?.some(line => line.ordered > line.received) && !states.has('partial_delivery')) states.add('delivery');
     return ['delivery', 'partial_delivery'].filter(id => states.has(id));
