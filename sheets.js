@@ -194,6 +194,9 @@
     // AA:AB add transaction type/phase; older sheets remain valid unchanged.
     const [main,refs,english,orders,lines,letters,equipment,jobs,requestLines]=await Promise.all([query(config.spreadsheetId,config.mainSheetId,'A1:AB5001'),query(config.spreadsheetId,config.sourceSheetId,'A1:E20001'),translations,readOrders,readLines,readLetters,readEquipment,readJobs,readRequestLines]);
     const result=root.WorkshopOrders.attach(merge(snapshot,tableRows(main,headers,[...optionalHeaders,...transactionHeaders]),tableRows(refs,sourceHeaders)),orders,lines,requestLines);
+    if (config.deliverySheetId != null) {
+      result.deliverySheetUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(config.spreadsheetId) + '/edit#gid=' + encodeURIComponent(config.deliverySheetId);
+    }
     result.translations=english;
     result.letters=letters;
     result.lettersError=lettersError;

@@ -12,6 +12,19 @@
     if(!Number.isFinite(n)||n<0)throw new Error('كمية أو قيمة غير صالحة: '+label);
     return n;
   }
+  // Quantities may be fractional (e.g. litres). Keep decimal balances stable across LPOs.
+  const quantity = value => Number(value.toPrecision(15));
+  function fractionDigits(value) {
+    const [decimal, exponent = 0] = String(value).split('e');
+    return (decimal.split('.')[1] || '').length - Number(exponent);
+  }
+  function outstanding(required, received) {
+    const digits = Math.max(0, fractionDigits(required), fractionDigits(received));
+    return Number(Math.max(0, required - received).toFixed(Math.min(100, digits)));
+  }
+  function receivedQuantity(order, line) {
+    return order.receiptState === 'received' ? line.ordered : line.received;
+  }
   function state(value){
     const raw=text(value)||'unknown';
     const found=Object.entries(states).find(([id,label])=>raw===id||raw===label);
@@ -52,9 +65,12 @@
       for (const line of order.lines) {
         const entry = byCode.get(line.itemCode);
         if (!entry || entry.unit !== line.unit.toUpperCase()) continue;
-        const received = order.receiptState === 'received' ? line.ordered : (line.received || 0);
-        entry.ordered += order.state === 'closed_unreceived' ? received : line.ordered;
-        entry.received += received;
+        const received = receivedQuantity(order, line);
+        if (received == null) entry.receiptUnconfirmed = true;
+        if (!entry.description) entry.description = line.description;
+        const covered = order.state === 'closed_unreceived' ? (received ?? 0) : line.ordered;
+        entry.ordered = quantity(entry.ordered + covered);
+        entry.received = quantity(entry.received + (received ?? 0));
       }
     }
     return [...byCode.values()];
@@ -88,7 +104,7 @@
       if(ordered===null||ordered<=0)throw new Error('الكمية المطلوبة مفقودة أو غير موجبة: '+key);
       if(received!==null&&received>ordered)throw new Error('الكمية المستلمة تتجاوز المطلوبة: '+key);
       if(!text(row[3])||!text(row[4]))throw new Error('وصف الصنف أو وحدته مفقود: '+key);
-      order.lines.push({lineNumber,itemCode:text(row[2]),description:text(row[3]),unit:text(row[4]),ordered,received,remaining:received===null?null:ordered-received,lastReceiptDate:root.WorkshopSheets.dateValue(row[8]),notes:text(row[9])});
+      order.lines.push({lineNumber,itemCode:text(row[2]),description:text(row[3]),unit:text(row[4]),ordered,received,remaining:received===null?null:outstanding(ordered,received),lastReceiptDate:root.WorkshopSheets.dateValue(row[8]),notes:text(row[9])});
     }
     // Work on a copy so a rejected import cannot damage the current display.
     const result=JSON.parse(JSON.stringify(data));
@@ -127,5 +143,5 @@
     result.updatedAt=[result.updatedAt,...[...orders.values()].map(order=>order.updatedAt)].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
     return result;
   }
-  root.WorkshopOrders={orderHeaders,lineHeaders,requestLineHeaders,states,summarize,attach};
+  root.WorkshopOrders={orderHeaders,lineHeaders,requestLineHeaders,states,receivedQuantity,outstanding,summarize,attach};
 })(globalThis);

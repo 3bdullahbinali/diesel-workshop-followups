@@ -92,5 +92,20 @@ check('تأكيد الاستلام الكامل ينتظر الإغلاق',cover
 check('القائمة الناقصة تترك الطلب يدوياً',!covered(lines,orders,requestRows.slice(0,1)).procurement.coverage);
 check('الأصناف المتكررة دون ربط صريح تبقى يدوية',!covered(lines,orders,[requestRows[0],['PR1',20,'A','ROL',10]]).procurement.coverage);
 
+const splitReceipts = [
+  ['L1',1,'B','Rope','ROL',6,6],
+  ['L2',1,'B','Rope','ROL',4,2]
+];
+const request = [['PR1',20,'B','ROL',10,1]];
+const receiptItem = lines => covered(lines, orders.slice(0,2), request);
+const split = receiptItem(splitReceipts).procurement.coverage[0];
+check('استلام الصنف من أمرين يحسب مرة واحدة',split.received === 8 && O.outstanding(split.required, split.received) === 2);
+const amended = receiptItem([splitReceipts[0], [...splitReceipts[1].slice(0,6),4]]);
+check('تعديل الإجمالي التراكمي يحسب الدفعة مرة واحدة',amended.procurement.coverage[0].received === 10 && amended.stage === 'closure');
+const blank = receiptItem([splitReceipts[0], splitReceipts[1].slice(0,6)]).procurement.coverage[0];
+check('الكمية غير المسجلة تظل غير مؤكدة',blank.receiptUnconfirmed && blank.received === 6);
+check('تأكيد استلام أمر كامل يغطي الكمية المسجلة للبند',O.receivedQuantity({receiptState:'received'},{ordered:4,received:null}) === 4);
+check('رصيد الكسور يحافظ على دقة وحدة البند',O.outstanding(1.2,1.1) === 0.1);
+
 console.log(failures ? `\nفشل ${failures} اختباراً.` : `\nنجحت جميع اختبارات القارئ.`);
 process.exit(failures ? 1 : 0);
