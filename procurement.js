@@ -24,6 +24,14 @@
     return scope.some(row=>!options.some(([id])=>id===rowStage(row)))||stage==='other'?[...options,['other','حالات أخرى']]:options;
   }
   const groupStage=(row,options)=>options.some(([id])=>id===rowStage(row))?rowStage(row):'other';
+  function activeOrderStages(meta) {
+    if (meta.stage !== 'lpo_pending' || model.transactionType(meta) !== 'pr') return [];
+    const states = new Set((meta.orders || []).map(order => order.receiptState));
+    return ['delivery', 'partial_delivery'].filter(id => states.has(id));
+  }
+  function matchesStage(row, id, options) {
+    return id === 'all' || groupStage(row, options) === id || activeOrderStages(row.meta).includes(id);
+  }
   let selectedView=null;
   const expanded=new Set();
   const panels={procurement:'procurement-panel',letters:'letters-panel',jobs:'jobs-panel',stats:'stats-panel',closed:'closed-panel'};
@@ -84,16 +92,22 @@
   function renderRows(){
     if(!feed)return;
     const scope=scopedRows(),options=stageOptions(scope);
-    const visible=scope.filter(x=>(stage==='all'||groupStage(x,options)===stage)&&(!query||normal(I.search([x.item.title,x.meta.prNumber,x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
+    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,x.meta.prNumber,x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
     window.WorkshopPresentation?.setItems('procurement', visible.map(({item})=>item), stage==='all'?typeLabels[type]:(Object.fromEntries(options)[stage]||'حالات أخرى'));
     $('pr-count').textContent=visible.length+' / '+scope.length;
     $('pr-empty').hidden=visible.length!==0;$('pr-records').hidden=visible.length===0;
     const sections=options.filter(([id])=>id!=='all').map(([id,label])=>{
-      const group=visible.filter(x=>groupStage(x,options)===id);if(!group.length)return '';
+      // A request has one row in the overview even if its orders match another filter.
+      if (stage !== 'all' && stage !== id) return '';
+      const group = stage === 'all' ? visible.filter(row => groupStage(row,options) === id) : visible;
+      if (!group.length) return '';
       const body=group.map(row=>{
         const {item,meta}=row;
+        const orderBadges = activeOrderStages(meta).map(id =>
+          `<span class="stage stage-${escape(id)}">${escape(model.stageLabels[id])}</span>`
+        ).join(' ');
         const amount=typeof meta.amountAed==='number'?`<bdi>${number.format(meta.amountAed)}</bdi><span class="purchase-sub">${meta.amountBasis==='estimated'?'قيمة تقديرية':meta.amountBasis==='quoted'?'قيمة العرض':'قيمة مسجلة'}</span>`:'<span class="missing-value">غير مسجل</span>';
-        return `<tr class="purchase-row"><td class="purchase-number">${rows.indexOf(row)+1}</td><td class="purchase-topic"><span class="purchase-reference">${requestReference(meta)}</span><h4>${escape(item.title)}</h4>${(meta.orders||[]).map(order=>`<span class="purchase-sub">LPO <bdi>${escape(order.lpoNumber)}</bdi> · <span>${escape(window.WorkshopOrders.states[order.receiptState])}</span></span>`).join('')}</td><td class="purchase-amount" data-label="القيمة بالدرهم">${amount}${meta.amountNote?`<span class="purchase-sub">${escape(meta.amountNote)}</span>`:''}</td><td class="purchase-budget" data-label="بند الموازنة"><bdi>${escape(meta.budgetCode||'غير مسجل')}</bdi></td><td class="purchase-action"><span class="stage stage-${escape(item.stage)}">${escape(model.stageLabel(meta))}</span><p>${escape(item.action)}</p><span class="purchase-sub">${escape(item.owner)} · آخر معلومة <bdi>${escape(date(item.informationDate))}</bdi></span></td><td class="purchase-toggle">${window.WorkshopAdmin?.canEdit()?`<button type="button" class="edit-button" data-edit="${escape(item.id)}" aria-label="تعديل ${escape(item.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/></svg></button>`:''}<button class="expand-button" type="button" data-pr-item="${escape(item.id)}" aria-label="تفاصيل ${escape(item.title)}" aria-expanded="${expanded.has(item.id)}" aria-controls="pr-detail-${escape(item.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td></tr>${detailRow(row)}`;
+        return `<tr class="purchase-row"><td class="purchase-number">${rows.indexOf(row)+1}</td><td class="purchase-topic"><span class="purchase-reference">${requestReference(meta)}</span><h4>${escape(item.title)}</h4>${(meta.orders||[]).map(order=>`<span class="purchase-sub">LPO <bdi>${escape(order.lpoNumber)}</bdi> · <span>${escape(window.WorkshopOrders.states[order.receiptState])}</span></span>`).join('')}</td><td class="purchase-amount" data-label="القيمة بالدرهم">${amount}${meta.amountNote?`<span class="purchase-sub">${escape(meta.amountNote)}</span>`:''}</td><td class="purchase-budget" data-label="بند الموازنة"><bdi>${escape(meta.budgetCode||'غير مسجل')}</bdi></td><td class="purchase-action"><span class="stage stage-${escape(item.stage)}">${escape(model.stageLabel(meta))}</span> ${orderBadges}<p>${escape(item.action)}</p><span class="purchase-sub">${escape(item.owner)} · آخر معلومة <bdi>${escape(date(item.informationDate))}</bdi></span></td><td class="purchase-toggle">${window.WorkshopAdmin?.canEdit()?`<button type="button" class="edit-button" data-edit="${escape(item.id)}" aria-label="تعديل ${escape(item.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/></svg></button>`:''}<button class="expand-button" type="button" data-pr-item="${escape(item.id)}" aria-label="تفاصيل ${escape(item.title)}" aria-expanded="${expanded.has(item.id)}" aria-controls="pr-detail-${escape(item.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td></tr>${detailRow(row)}`;
       }).join('');
       return `<section class="purchase-stage-group" aria-label="${escape(label)}"><h4 class="purchase-stage-heading">${escape(label)} <span>${group.length}</span></h4><table class="purchase-table"><thead><tr><th scope="col">#</th><th scope="col">رقم الطلب والموضوع</th><th scope="col">القيمة — درهم</th><th scope="col">الموازنة</th><th scope="col">الحالة والإجراء المطلوب</th><th scope="col"><span class="sr-only">التفاصيل</span></th></tr></thead><tbody>${body}</tbody></table></section>`;
     }).join('');
@@ -102,7 +116,7 @@
   function renderFilters(){
     const scope=scopedRows(),options=stageOptions(scope);
     $('pr-type-filters').innerHTML=model.transactionTypes.map(([id,label])=>`<button type="button" data-pr-type="${id}" class="filter-button ${type===id?'active':''}" aria-pressed="${type===id}">${escape(label)}<span class="filter-count">${id==='all'?rows.length:rows.filter(row=>model.transactionType(row.meta)===id).length}</span></button>`).join('');
-    const buttons=stages=>stages.map(([id,label])=>`<button type="button" data-pr-stage="${id}" class="filter-button ${stage===id?'active':''}" aria-pressed="${stage===id}">${escape(label)}<span class="filter-count">${id==='all'?scope.length:scope.filter(x=>groupStage(x,options)===id).length}</span></button>`).join('');
+    const buttons=stages=>stages.map(([id,label])=>`<button type="button" data-pr-stage="${id}" class="filter-button ${stage===id?'active':''}" aria-pressed="${stage===id}">${escape(label)}<span class="filter-count">${scope.filter(row=>matchesStage(row,id,options)).length}</span></button>`).join('');
     const activeStages=stages=>stages.filter(([id])=>!['received','completed','closed_unreceived'].includes(id));
     const cash=type==='petty_cash';
     $('pr-filters').innerHTML=buttons(cash?model.pettyCashStages:activeStages(model.primaryStages));
