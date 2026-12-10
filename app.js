@@ -33,7 +33,7 @@
   const fullTime = date => new Intl.DateTimeFormat(I.locale,{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'}).format(new Date(date));
   const compare = (a,b) => (rank[a.priority]??3)-(rank[b.priority]??3) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || b.informationDate.localeCompare(a.informationDate) || Number(a.baseIds?.[0]??999)-Number(b.baseIds?.[0]??999) || a.id.localeCompare(b.id);
   function viewItems(){
-    const openItems=data.items.filter(item=>!F.isClosed(item,data));
+    const openItems=(data?.items || []).filter(item=>!F.isClosed(item,data));
     if(overviewView==='plans')return openItems.filter(item=>F.home(item,data)==='development');
     return overviewView==='non-purchase' ? openItems.filter(item=>F.isGeneral(item,data)) : openItems;
   }
@@ -161,10 +161,28 @@
   function setConnection(ok){
     connected=ok;
     $('connection-dot').className = 'connection-dot'+(ok?'':' offline');
-    $('connection-label').textContent = ok ? 'متصل بـ Google Sheets' : data?.connectionSource==='google-sheets' ? 'تعذر التحديث — آخر قراءة من Google Sheets' : 'نسخة محفوظة — لم تنجح قراءة Google Sheets';
+    const history = Boolean(data && data===snapshot);
+    const en = I.language==='en';
+    $('connection-label').textContent = ok ? 'متصل بـ Google Sheets' : lastFetch ? 'تعذر التحديث — آخر قراءة من Google Sheets' : history ? (en?'Historical copy':'نسخة تاريخية')+' · '+shortDate(snapshot.updatedAt) : (en?'Current records unavailable':'تعذرت قراءة السجل الحالي');
     window.WorkshopPresentation?.setConnection($('connection-label').textContent, ok);
     $('fetch-time').textContent = lastFetch ? 'آخر قراءة من Google Sheets '+time(lastFetch)+' · تحديث كل 30 ثانية' : '';
-    $('sheet-status').textContent = ok ? 'البيانات مقروءة من ملف المتابعات في Google Sheets. تتجدد أثناء فتح الشاشة.' : data?.connectionSource==='google-sheets' ? 'تعذرت القراءة الجديدة من Google Sheets؛ تُعرض آخر قراءة ناجحة لحين نجاح التحديث.' : 'إعداد الربط جاهز؛ لم تنجح القراءة المباشرة من Google Sheets بعد. البيانات الظاهرة نسخة محفوظة، وليست تأكيداً لنجاح الربط.';
+    $('sheet-status').textContent = ok ? 'البيانات مقروءة من ملف المتابعات في Google Sheets. تتجدد أثناء فتح الشاشة.' : lastFetch ? 'تعذرت القراءة الجديدة من Google Sheets؛ تُعرض آخر قراءة ناجحة لحين نجاح التحديث.' : history ? (en?'Historical copy only. Current statuses may differ.':'هذه نسخة تاريخية. قد تختلف الحالات الحالية في السجل.') : (en?'Use Refresh to retry loading the current register.':'يمكنك إعادة قراءة السجل من زر تحديث العرض.');
+    let historyButton=$('show-historical-register');
+    if(!ok && !data && snapshot && !historyButton){
+      historyButton=document.createElement('button');
+      historyButton.type='button';historyButton.id='show-historical-register';historyButton.className='admin-button';
+      $('notice').insertAdjacentElement('afterend',historyButton);
+      historyButton.addEventListener('click',()=>{
+        if(data || !snapshot)return;
+        data=snapshot;if(data.translations)I.setTranslations(data.translations);
+        render();window.dispatchEvent(new CustomEvent('workshop-data',{detail:data}));setConnection(false);
+        notice($('sheet-status').textContent,true);
+      });
+    }
+    if(historyButton){
+      historyButton.hidden=Boolean(ok || data || !snapshot);
+      if(snapshot)historyButton.textContent=(en?'View historical copy':'عرض النسخة التاريخية')+' · '+shortDate(snapshot.updatedAt);
+    }
   }
   // وصف ما تغيّر فعلاً بين قراءتين، ليظهر كإشعارات بدل رسالة عامة.
   function describe(before,after){
@@ -241,15 +259,15 @@
         const values=await Promise.all(responses.map(response=>response.json()));
         if(!validPayload(values[0]))throw new Error('النسخة المحفوظة غير صالحة.');
         [snapshot,sheetConfig]=values;
-        if(!data){data=snapshot;if(data.translations)I.setTranslations(data.translations);render();window.dispatchEvent(new CustomEvent('workshop-data',{detail:data}));}
+        // The packaged snapshot supplies baseline metadata, not current workflow status.
       }
       const value=await window.WorkshopSheets.load(sheetConfig,snapshot);
       if(!validPayload(value))throw new Error('invalid');
       if(!Array.isArray(value.letters) && Array.isArray(data?.letters))value.letters=data.letters;
       const changed=!data || JSON.stringify(data)!==JSON.stringify(value);
-      const news=changed&&data?describe(data,value):[];
+      const news=changed&&lastFetch?describe(data,value):[];
       if(value.translations && JSON.stringify(value.translations)!==JSON.stringify(data?.translations)) I.setTranslations(value.translations);
-      const first=!data;data=value;lastFetch=new Date();
+      data=value;lastFetch=new Date();
       if(changed){render();window.dispatchEvent(new CustomEvent('workshop-data',{detail:data}));}
       setConnection(true);
       const unseen=news.length ? window.WorkshopToast?.pushAll(news) || 0 : 0;
@@ -259,7 +277,11 @@
     }catch(error){
       setConnection(false);
       notice((data ? 'تعذر تحديث البيانات؛ ما زالت آخر نسخة محمّلة معروضة. ستُعاد المحاولة تلقائياً. ' : 'تعذر تحميل السجل. ')+(error.message==='invalid'?'بيانات Google Sheets غير صالحة.':error.message),true);
-      if(!data)$('rows').innerHTML='<tr><td colspan="6" class="loading-cell">لا توجد نسخة محمّلة بعد.</td></tr>';
+      if(!data){
+        const text=I.language==='en'?'Current records unavailable.':'تعذرت قراءة السجل الحالي.';
+        $('rows').innerHTML='<tr><td colspan="6" class="loading-cell">'+text+'</td></tr>';
+        $('pr-records').textContent=text;
+      }
     }finally{fetching=false;$('refresh').disabled=false;}
   }
   $('rows').addEventListener('click',event=>{
@@ -304,10 +326,10 @@
   function restartPolling(){clearInterval(poller);if(document.visibilityState!=='hidden')poller=setInterval(()=>fetchData(),30000);}
   document.addEventListener('visibilitychange',()=>{restartPolling();if(document.visibilityState!=='hidden')fetchData();});
   window.addEventListener('online',()=>fetchData());
-  window.addEventListener('offline',()=>{setConnection(false);notice('الاتصال بالإنترنت غير متاح؛ البيانات الظاهرة هي آخر نسخة محمّلة.',true);});
+  window.addEventListener('offline',()=>{setConnection(false);notice($('sheet-status').textContent,true);});
   function renderToday(){ $('today').textContent = new Intl.DateTimeFormat(I.locale,{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Dubai'}).format(new Date());
   }
-  window.addEventListener('workshop-language',()=>{renderToday();if(data){render();setConnection(connected);}});
+  window.addEventListener('workshop-language',()=>{renderToday();if(data)render();if(data || $('show-historical-register'))setConnection(connected);});
   window.addEventListener('workshop-session',()=>{if(data)renderRows();});
   // أدوات التعديل تحتاج إعادة القراءة وإظهار الرسائل بعد كل حفظ.
   window.WorkshopApp={detailContent,refresh:()=>fetchData(true),notice,status,reveal(id){
