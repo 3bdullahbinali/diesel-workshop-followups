@@ -10,17 +10,29 @@
   let rows=[],type='all',stage='all',query='',feed=null;
   const filterStore='workshop-procurement-filters';
   const typeLabels=Object.fromEntries(model.transactionTypes);
+  const terminalFilters = [['cancelled', model.stageLabels.cancelled], ['closed_complete', 'مغلق (مكتمل)']];
+  const operationalOptions = options => options.filter(([id]) => !['cancelled','completed','received','closed_unreceived'].includes(id));
+  function filterOptions() {
+    const stages = type === 'petty_cash' ? model.pettyCashStages : model.stages;
+    return [...operationalOptions(stages), ...terminalFilters, ['closed_unreceived', model.stageLabels.closed_unreceived]];
+  }
   try{
     const saved=JSON.parse(sessionStorage.getItem(filterStore)||'null');
     if(saved&&Object.hasOwn(typeLabels,saved.type))type=saved.type;
-    const stages=type==='petty_cash'?model.pettyCashStages:model.stages;
+    const stages=filterOptions();
     if(saved&&(saved.stage==='other'||stages.some(([id])=>id===saved.stage)))stage=saved.stage;
   }catch{}
   function saveFilters(){try{sessionStorage.setItem(filterStore,JSON.stringify({type,stage}));}catch{}}
   const scopedRows=()=>rows.filter(row=>type==='all'||model.transactionType(row.meta)===type);
-  const rowStage=row=>type==='petty_cash'?model.cashStage(row.meta):model.displayStage(row.meta.stage);
+  function rowStage(row) {
+    const stages = [row.item.stage, row.meta.stage];
+    if (stages.includes('cancelled')) return 'cancelled';
+    if (stages.includes('closed_unreceived')) return 'closed_unreceived';
+    if (stages.some(id => id === 'completed' || id === 'received')) return 'closed_complete';
+    return type === 'petty_cash' ? model.cashStage(row.meta) : model.displayStage(row.meta.stage);
+  }
   function stageOptions(scope=scopedRows()){
-    const options=type==='petty_cash'?model.pettyCashStages:model.stages;
+    const options=filterOptions();
     return scope.some(row=>!options.some(([id])=>id===rowStage(row)))||stage==='other'?[...options,['other','حالات أخرى']]:options;
   }
   const groupStage=(row,options)=>options.some(([id])=>id===rowStage(row))?rowStage(row):'other';
@@ -40,7 +52,10 @@
     return ['delivery', 'partial_delivery'].filter(id => states.has(id));
   }
   function matchesStage(row, id, options) {
-    return id === 'all' || groupStage(row, options) === id || activeOrderStages(row.meta).includes(id);
+    const group = groupStage(row, options);
+    if (id === 'all' || group === id) return true;
+    if (['cancelled','closed_complete','closed_unreceived'].includes(group)) return false;
+    return activeOrderStages(row.meta).includes(id);
   }
   let selectedView=null;
   const expanded=new Set();
@@ -121,7 +136,7 @@
       if (meta.coverage || order.receiptState === 'cancelled') return badge;
       return badge + receiptList(order.lines, line => escape(line.description), line => orderCount(order, line));
     }).join('');
-    if (!meta.coverage) return badges;
+    if (!meta.coverage || (meta.stage === 'warehouse_approval' && !orders.length)) return badges;
     const label = line => line.description ? escape(line.description) :
       `<span>سطر SAP</span> <bdi>${escape(line.sap)}</bdi> · <bdi>${escape(line.code)}</bdi>`;
     return badges + receiptList(meta.coverage, label, coverageCount);
@@ -131,7 +146,7 @@
     const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO','كميات الاستلام'];
     const rows = meta.coverage.map(line => {
       const fields = [line.sap, line.code, line.unit, line.required, line.ordered, formatQuantity.format(window.WorkshopOrders.outstanding(line.required, line.ordered))];
-      return '<tr>' + fields.map(value => '<td>'+escape(value)+'</td>').join('') + '<td>'+coverageCount(line)+'</td></tr>';
+      return '<tr>' + fields.map(value => '<td>'+escape(value)+'</td>').join('') + '<td>'+(meta.stage === 'warehouse_approval' && !meta.orders.length ? 'بانتظار إصدار أمر الشراء' : coverageCount(line))+'</td></tr>';
     });
     return '<div class="detail-full delivery-table-wrap"><h4>تغطية بنود طلب الشراء</h4><table class="delivery-table"><thead><tr>' +
       headings.map(label => '<th scope="col">'+label+'</th>').join('') + '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
@@ -178,19 +193,18 @@
     const scope=scopedRows(),options=stageOptions(scope);
     $('pr-type-filters').innerHTML=model.transactionTypes.map(([id,label])=>`<button type="button" data-pr-type="${id}" class="filter-button ${type===id?'active':''}" aria-pressed="${type===id}">${escape(label)}<span class="filter-count">${id==='all'?rows.length:rows.filter(row=>model.transactionType(row.meta)===id).length}</span></button>`).join('');
     const buttons=stages=>stages.map(([id,label])=>`<button type="button" data-pr-stage="${id}" class="filter-button ${stage===id?'active':''}" aria-pressed="${stage===id}">${escape(label)}<span class="filter-count">${scope.filter(row=>matchesStage(row,id,options)).length}</span></button>`).join('');
-    const activeStages=stages=>stages.filter(([id])=>!['received','completed','closed_unreceived'].includes(id));
     const cash=type==='petty_cash';
-    $('pr-filters').innerHTML=buttons(cash?model.pettyCashStages:activeStages(model.primaryStages));
-    const secondary=[...(cash?[]:activeStages(model.secondaryStages)),...options.filter(([id])=>id==='other')];
+    $('pr-filters').innerHTML=buttons([...operationalOptions(cash?model.pettyCashStages:model.primaryStages), ...terminalFilters]);
+    const secondary=[...(cash?[]:operationalOptions(model.secondaryStages)),...options.filter(([id])=>id==='other'||(id==='closed_unreceived'&&scope.some(row=>rowStage(row)===id)))];
     $('pr-secondary-filters').innerHTML=buttons(secondary);
     $('pr-secondary-statuses').hidden=secondary.length===0;
     $('pr-order-note').hidden=cash||type==='contract';
     $('pr-summary').hidden=cash||type==='contract';
-    const stats=model.metrics(scope.filter(row=>['pr','direct'].includes(model.transactionType(row.meta))));
+    const stats=model.metrics(scope.filter(row=>['pr','direct'].includes(model.transactionType(row.meta)) && !['cancelled','closed_complete','closed_unreceived'].includes(rowStage(row))));
     $('pr-numbered').textContent=stats.numbered;$('pr-unnumbered').textContent=stats.unnumbered;$('pr-quotes').textContent=stats.quotes;$('pr-received').textContent=stats.received;
   }
   window.addEventListener('workshop-data',event=>{
-    feed=event.detail;const F=window.WorkshopFollowups;rows=model.getRows(feed).filter(row=>!F.isClosed(row.item,feed));
+    feed=event.detail;const F=window.WorkshopFollowups;rows=model.getRows(feed);
     $('overview-tab-count').textContent=feed.items.filter(item=>!F.isClosed(item,feed)).length;$('procurement-tab-count').textContent=rows.length;
     $('non-purchase-tab-count').textContent=feed.items.filter(item=>F.isGeneral(item,feed)&&!F.isClosed(item,feed)).length;
     $('plans-tab-count').textContent=feed.items.filter(item=>F.home(item,feed)==='development'&&!F.isClosed(item,feed)).length;

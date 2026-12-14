@@ -119,7 +119,7 @@
       item.procurement.orders=list.map(order=>({...order,receiptState:summarize(order)}));
       const meta = item.procurement;
       const managedStages = ['lpo_pending','delivery','partial_delivery'];
-      if (meta.kind === 'pr' && (managedStages.includes(meta.stage) || meta.stage === 'closure')) {
+      if (meta.kind === 'pr' && (managedStages.includes(meta.stage) || ['closure','warehouse_approval'].includes(meta.stage))) {
         const coverage = requestCoverage(catalogues.get(meta.prNumber) || [], meta.orders);
         if (coverage) {
           meta.coverage = coverage;
