@@ -9,35 +9,37 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-  <link rel="icon" href="./favicon.svg?v=2026-12-14-0418" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=2026-12-14-0418">
-  <link rel="stylesheet" href="./motion.css?v=2026-12-14-0418">
-  <link rel="stylesheet" href="./presentation.css?v=2026-12-14-0418">
-  <link rel="stylesheet" href="./admin.css?v=2026-12-14-0418">
-  <link rel="stylesheet" href="./statistics.css?v=2026-12-14-0418">
+  <link rel="icon" href="./favicon.svg?v=2026-12-16-0723" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css?v=2026-12-16-0723">
+  <link rel="stylesheet" href="./motion.css?v=2026-12-16-0723">
+  <link rel="stylesheet" href="./presentation.css?v=2026-12-16-0723">
+  <link rel="stylesheet" href="./admin.css?v=2026-12-16-0723">
+  <link rel="stylesheet" href="./statistics.css?v=2026-12-16-0723">
   <title>متابعات شعبة ورشة الديزل</title>
-  <script src="./translations-en.js?v=2026-12-14-0418" defer></script>
-  <script src="./procurement-en.js?v=2026-12-14-0418" defer></script>
-  <script src="./followup-en.js?v=2026-12-14-0418" defer></script>
-  <script src="./i18n.js?v=2026-12-14-0418" defer></script>
-  <script src="./record-time.js?v=2026-12-14-0418" defer></script>
-  <script src="./motion.js?v=2026-12-14-0418" defer></script>
-  <script src="./procurement-model.js?v=2026-12-14-0418" defer></script>
-  <script src="./purchase-orders.js?v=2026-12-14-0418" defer></script>
-  <script src="./kinetic.js?v=2026-12-14-0418" defer></script>
-  <script src="./presentation.js?v=2026-12-14-0418" defer></script>
-  <script src="./procurement.js?v=2026-12-14-0418" defer></script>
-  <script src="./sheets.js?v=2026-12-14-0418" defer></script>
-  <script src="./followup-model.js?v=2026-12-14-0418" defer></script>
-  <script src="./relations.js?v=2026-12-14-0418" defer></script>
-  <script src="./app.js?v=2026-12-14-0418" defer></script>
-  <script src="./notifications.js?v=2026-12-14-0418" defer></script>
-  <script src="./letters.js?v=2026-12-14-0418" defer></script>
-  <script src="./jobs.js?v=2026-12-14-0418" defer></script>
-  <script src="./archive.js?v=2026-12-14-0418" defer></script>
-  <script src="./statistics.js?v=2026-12-14-0418" defer></script>
-  <script src="./admin.js?v=2026-12-14-0418" defer></script>
-  <link rel="stylesheet" href="./followup-layout.css?v=2026-12-14-0418">
+  <script src="./translations-en.js?v=2026-12-16-0723" defer></script>
+  <script src="./procurement-en.js?v=2026-12-16-0723" defer></script>
+  <script src="./followup-en.js?v=2026-12-16-0723" defer></script>
+  <script src="./i18n.js?v=2026-12-16-0723" defer></script>
+  <script src="./record-time.js?v=2026-12-16-0723" defer></script>
+  <script src="./motion.js?v=2026-12-16-0723" defer></script>
+  <script src="./procurement-model.js?v=2026-12-16-0723" defer></script>
+  <script src="./purchase-orders.js?v=2026-12-16-0723" defer></script>
+  <script src="./kinetic.js?v=2026-12-16-0723" defer></script>
+  <script src="./presentation.js?v=2026-12-16-0723" defer></script>
+  <script src="./procurement-table.js?v=2026-12-16-0723" defer></script>
+  <script src="./procurement.js?v=2026-12-16-0723" defer></script>
+  <script src="./sheets.js?v=2026-12-16-0723" defer></script>
+  <script src="./followup-model.js?v=2026-12-16-0723" defer></script>
+  <script src="./relations.js?v=2026-12-16-0723" defer></script>
+  <script src="./app.js?v=2026-12-16-0723" defer></script>
+  <script src="./notifications.js?v=2026-12-16-0723" defer></script>
+  <script src="./letters.js?v=2026-12-16-0723" defer></script>
+  <script src="./jobs.js?v=2026-12-16-0723" defer></script>
+  <script src="./archive.js?v=2026-12-16-0723" defer></script>
+  <script src="./statistics.js?v=2026-12-16-0723" defer></script>
+  <script src="./admin.js?v=2026-12-16-0723" defer></script>
+  <link rel="stylesheet" href="./followup-layout.css?v=2026-12-16-0723">
+  <link rel="stylesheet" href="./procurement-table.css?v=2026-12-16-0723">
 </head>
 <body>
   <div class="ambient-background" aria-hidden="true"><div class="ambient-art"></div></div>
@@ -147,12 +149,19 @@
     <section id="procurement-panel" role="tabpanel" aria-labelledby="procurement-tab" hidden>
       <div id="pr-summary" class="purchase-summary" aria-label="ملخص طلبات الشراء والشراء المباشر"><div><strong id="pr-numbered">—</strong><span>طلبات مرقمة قائمة</span></div><div><strong id="pr-unnumbered">—</strong><span>طلبات لم تُرقّم</span></div><div><strong id="pr-quotes">—</strong><span>بانتظار العروض</span></div><div><strong id="pr-received">—</strong><span>تحت التقييم</span></div></div>
       <div class="records-section purchase-section">
-        <div class="records-heading"><h3>معاملات الشراء <span id="pr-count" role="status" aria-live="polite"></span></h3><span class="sort-hint">حسب الحالة ثم الأولوية</span></div>
+        <div class="records-heading"><h3>معاملات الشراء <span id="pr-count" role="status" aria-live="polite"></span></h3><span id="pr-sort-hint" class="sort-hint">حسب الحالة ثم الأولوية</span></div>
         <div class="purchase-filters">
           <div id="pr-type-filters" class="group-filters" role="group" aria-label="نوع المعاملة"></div>
           <div id="pr-filters" class="group-filters" role="group" aria-label="مرحلة المعاملة"></div>
         </div>
-        <div class="toolbar purchase-search-toolbar"><button id="pr-paid-closed" class="filter-button" type="button">مغلق — تم سداد المستحقات</button><label class="search-field"><input id="pr-search" type="search" aria-label="البحث في طلبات الشراء" placeholder="رقم الطلب أو موضوع المعاملة"></label></div>
+        <div class="toolbar purchase-search-toolbar">
+          <div id="pr-layout-switch" class="pr-layout-switch" role="group" aria-label="طريقة عرض طلبات الشراء">
+            <button type="button" data-pr-layout="table" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></svg><span>جدول المتابعة</span></button>
+            <button type="button" data-pr-layout="details" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 16h6"/></svg><span>العرض التفصيلي</span></button>
+          </div>
+          <button id="pr-paid-closed" class="filter-button" type="button">مغلق — تم سداد المستحقات</button>
+          <label class="search-field"><input id="pr-search" type="search" aria-label="البحث في طلبات الشراء" placeholder="رقم الطلب أو موضوع المعاملة"></label>
+        </div>
         <p id="pr-order-note" class="purchase-note">يمكن ربط أكثر من LPO بنفس PR. افتح تفاصيل الطلب لمتابعة كل أمر والكميات المستلمة والمتبقية لكل صنف.</p>
         <div id="pr-records" class="purchase-records"><p class="loading-cell">جارٍ تحميل طلبات الشراء…</p></div>
         <div id="pr-secondary-statuses" class="secondary-statuses"><span>حالات أخرى</span><div id="pr-secondary-filters" class="group-filters" role="group" aria-label="حالات أخرى"></div></div>

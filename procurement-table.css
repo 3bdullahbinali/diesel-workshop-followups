@@ -1,0 +1,158 @@
+.pr-layout-switch {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  margin-inline-end: auto;
+  padding: 3px;
+  background: #f2f6f3;
+  border: 1px solid #cddbd2;
+  border-radius: 9px;
+}
+
+.pr-layout-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .35rem .7rem;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--green);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.pr-layout-switch button:hover { background: #e3eee7; }
+.pr-layout-switch button[aria-pressed="true"] { background: var(--green); color: #fff; }
+.pr-layout-switch svg { width: 1rem; height: 1rem; }
+
+.pr-grid-scroll {
+  max-width: 100%;
+  max-height: 70vh;
+  overflow: auto;
+  isolation: isolate;
+  border-block: 1px solid var(--line);
+  scrollbar-color: #91aa9b #f3f7f4;
+}
+
+.pr-grid {
+  width: 100%;
+  min-width: 84rem;
+  table-layout: fixed;
+  border-spacing: 0;
+  text-align: start;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.pr-grid :is(th, td) {
+  padding: .43rem .55rem;
+  border-inline-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.pr-grid :is(th, td):last-child { border-inline-end: 0; }
+.pr-grid tbody tr:last-child > * { border-block-end: 0; }
+.pr-grid tbody tr { --row-fill: #fff; }
+.pr-grid tbody tr:nth-child(even) { --row-fill: #f7faf8; }
+.pr-grid tbody tr:is(:hover, :focus-within) { --row-fill: #eaf3ed; }
+.pr-grid tbody :is(td, th) { background: var(--row-fill); }
+
+.pr-grid thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding: 0;
+  vertical-align: middle;
+  color: var(--green-deep);
+  background: #e6eee9;
+  border-color: #cad9cf;
+}
+
+.pr-grid .pr-grid-number {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-end: 2px solid #cad9cf;
+}
+
+.pr-grid thead .pr-grid-number { z-index: 3; width: 8.3%; }
+.pr-grid thead .pr-grid-subject { width: 14%; }
+.pr-grid thead .pr-grid-stage { width: 10%; }
+.pr-grid thead .pr-grid-lpo { width: 8.6%; }
+.pr-grid thead .pr-grid-supplier { width: 10%; }
+.pr-grid thead .pr-grid-due, .pr-grid thead .pr-grid-date { width: 8%; }
+.pr-grid thead .pr-grid-owner { width: 8%; }
+.pr-grid thead .pr-grid-contact { width: 8%; }
+.pr-grid thead .pr-grid-action { width: 17.1%; }
+
+.pr-grid [data-pr-sort] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  width: 100%;
+  padding: .55rem .5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+}
+
+.pr-grid [data-pr-sort]:hover, .pr-grid thead [aria-sort]:not([aria-sort="none"]) {
+  color: var(--green-deep);
+  background: #d8e8de;
+}
+
+.pr-grid-indicator { flex: none; font-family: Arial, sans-serif; color: #526a5d; }
+.pr-grid tbody .pr-grid-number, .pr-grid-order, .pr-grid-date { font-variant-numeric: tabular-nums; }
+.pr-grid tbody .pr-grid-number { overflow-wrap: anywhere; }
+.pr-grid-open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  color: var(--green);
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #8eaaa0;
+  text-underline-offset: .18em;
+}
+.pr-grid-open:hover { text-decoration-color: currentColor; }
+
+.pr-grid-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.pr-grid-order {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+
+.pr-grid-scroll:focus-visible, .pr-grid [data-pr-sort]:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
+}
+.pr-grid-open:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .pr-layout-switch { width: 100%; }
+  .pr-layout-switch button { flex: 1; }
+}
+
+@media (pointer: coarse) {
+  .pr-layout-switch button, .pr-grid [data-pr-sort], .pr-grid-open { min-height: 44px; }
+}

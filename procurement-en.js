@@ -1,5 +1,9 @@
 /* Interface labels only; operational translations remain in the connected sheet. */
 Object.assign(window.WorkshopEnglish, {
+  "جدول المتابعة": "Tracking table",
+  "العرض التفصيلي": "Detailed view",
+  "طريقة عرض طلبات الشراء": "Procurement view",
+  "الرجوع إلى الجدول": "Back to table",
   "مغلق (مكتمل)": "Closed (completed)",
   "بانتظار إصدار أمر الشراء": "Awaiting purchase order issuance",
   "مغلق — تم سداد المستحقات": "Closed — payments settled",

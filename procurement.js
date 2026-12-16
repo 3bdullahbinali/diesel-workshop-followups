@@ -9,6 +9,11 @@
   const date=value=>String(value||'').split('-').reverse().join(' / ');
   let rows=[],type='all',stage='all',query='',feed=null;
   const filterStore='workshop-procurement-filters';
+  const layoutStore = 'workshop-procurement-layout';
+  let layout = 'table', sortKey = '', descending = false, returnPoint = null;
+  try {
+    if (localStorage.getItem(layoutStore) === 'details') layout = 'details';
+  } catch {}
   const typeLabels=Object.fromEntries(model.transactionTypes);
   const terminalFilters = [['cancelled', model.stageLabels.cancelled], ['closed_complete', 'مغلق (مكتمل)']];
   const operationalOptions = options => options.filter(([id]) => !['cancelled','completed','received','closed_unreceived'].includes(id));
@@ -163,15 +168,45 @@
   function detailRow(row){
     const {item,meta,linked}=row;
     const sources=item.sources.map(s=>`<li><span class="source-title">${escape(s.title)}</span><span class="source-locator">${escape(s.locator)} · <bdi>${escape(date(s.date))}</bdi></span></li>`).join('');
-    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid"><div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${coverageDetails(meta)}${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
+    const back = returnPoint?.id === item.id
+      ? '<div class="detail-full"><button type="button" class="refresh-button" data-pr-back>الرجوع إلى الجدول</button></div>'
+      : '';
+    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid">${back}<div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${coverageDetails(meta)}${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
   }
-  function renderRows(){
+  function updateLayoutControls() {
+    for (const button of $('pr-layout-switch').querySelectorAll('[data-pr-layout]')) {
+      button.setAttribute('aria-pressed', String(layout === button.dataset.prLayout));
+    }
+    $('pr-sort-hint').hidden = layout === 'table' && Boolean(sortKey);
+  }
+
+  function renderRows(resetTableScroll = false){
     if(!feed)return;
     const scope=scopedRows(),options=stageOptions(scope);
-    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,x.meta.prNumber,x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
+    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,x.meta.prNumber,x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
     window.WorkshopPresentation?.setItems('procurement', visible.map(({item})=>item), stage==='all'?typeLabels[type]:(Object.fromEntries(options)[stage]||'حالات أخرى'));
     $('pr-count').textContent=visible.length+' / '+scope.length;
     $('pr-empty').hidden=visible.length!==0;$('pr-records').hidden=visible.length===0;
+    if (layout === 'table') {
+      const records = $('pr-records');
+      const oldGrid = records.querySelector('.pr-grid-scroll');
+      const left = oldGrid?.scrollLeft || 0;
+      const top = resetTableScroll ? 0 : oldGrid?.scrollTop || 0;
+      const active = document.activeElement;
+      const focusedItem = records.contains(active) ? active.dataset.prOpen : null;
+      const focusedSort = records.contains(active) ? active.dataset.prSort : null;
+      const gridFocused = oldGrid && active === oldGrid;
+      records.innerHTML = visible.length ? window.WorkshopPurchaseTable.render(visible, sortKey, descending, activeOrderStages) : '';
+      const grid = records.querySelector('.pr-grid-scroll');
+      if (grid) {
+        grid.scrollLeft = left;
+        grid.scrollTop = top;
+        const focus = focusedItem ? grid.querySelector(`[data-pr-open="${CSS.escape(focusedItem)}"]`) :
+          focusedSort ? grid.querySelector(`[data-pr-sort="${CSS.escape(focusedSort)}"]`) : gridFocused ? grid : null;
+        focus?.focus({preventScroll:true});
+      }
+      return;
+    }
     const sections=options.filter(([id])=>id!=='all').map(([id,label])=>{
       // A request has one row in the overview even if its orders match another filter.
       if (stage !== 'all' && stage !== id) return '';
@@ -203,6 +238,52 @@
     const stats=model.metrics(scope.filter(row=>['pr','direct'].includes(model.transactionType(row.meta)) && !['cancelled','closed_complete','closed_unreceived'].includes(rowStage(row))));
     $('pr-numbered').textContent=stats.numbered;$('pr-unnumbered').textContent=stats.unnumbered;$('pr-quotes').textContent=stats.quotes;$('pr-received').textContent=stats.received;
   }
+  function setLayout(next, remember = true) {
+    layout = next;
+    if (remember) {
+      try { localStorage.setItem(layoutStore, next); } catch {}
+    }
+    updateLayoutControls();
+    renderRows();
+  }
+
+  function openFromTable(button) {
+    const grid = button.closest('.pr-grid-scroll');
+    const id = button.dataset.prOpen;
+    returnPoint = {id, type, stage, query, left:grid.scrollLeft, top:grid.scrollTop, pageY:window.scrollY};
+    expanded.add(id);
+    setLayout('details', false);
+    const back = $('pr-detail-' + id)?.querySelector('[data-pr-back]');
+    back?.focus({preventScroll:true});
+    back?.scrollIntoView({block:'center', behavior:'instant'});
+  }
+
+  function showTable() {
+    const point = returnPoint;
+    returnPoint = null;
+    setLayout('table');
+    if (!point || type !== point.type || stage !== point.stage || query !== point.query) return;
+    const grid = $('pr-records').querySelector('.pr-grid-scroll');
+    if (!grid) return;
+    grid.scrollLeft = point.left;
+    grid.scrollTop = point.top;
+    const target = grid.querySelector(`[data-pr-open="${CSS.escape(point.id)}"]`);
+    (target || grid).focus({preventScroll:true});
+    window.scrollTo({top:point.pageY, behavior:'instant'});
+    if (target && (target.getBoundingClientRect().bottom < grid.getBoundingClientRect().top ||
+                   target.getBoundingClientRect().top > grid.getBoundingClientRect().bottom)) {
+      target.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    }
+  }
+
+  $('pr-layout-switch').addEventListener('click', event => {
+    const button = event.target.closest('[data-pr-layout]');
+    if (!button || button.dataset.prLayout === layout) return;
+    if (button.dataset.prLayout === 'table') showTable();
+    else setLayout('details');
+  });
+  updateLayoutControls();
+
   window.addEventListener('workshop-data',event=>{
     feed=event.detail;const F=window.WorkshopFollowups;rows=model.getRows(feed);
     $('overview-tab-count').textContent=feed.items.filter(item=>!F.isClosed(item,feed)).length;$('procurement-tab-count').textContent=rows.length;
@@ -211,11 +292,24 @@
     $('closed-tab-count').textContent=F.archiveEntries(feed).length;
     renderFilters();renderRows();
   });
-  $('pr-type-filters').addEventListener('click',event=>{const button=event.target.closest('[data-pr-type]');if(!button)return;type=button.dataset.prType;stage='all';saveFilters();renderFilters();renderRows();$('pr-type-filters').querySelector(`[data-pr-type="${type}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
-  for(const id of ['pr-filters','pr-secondary-filters'])$(id).addEventListener('click',event=>{const button=event.target.closest('[data-pr-stage]');if(!button)return;stage=button.dataset.prStage;saveFilters();renderFilters();renderRows();$(id).querySelector(`[data-pr-stage="${stage}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
-  $('pr-search').addEventListener('input',event=>{query=event.target.value;renderRows();});
-  $('pr-clear').addEventListener('click',()=>{type='all';stage='all';query='';$('pr-search').value='';saveFilters();renderFilters();renderRows();});
+  $('pr-type-filters').addEventListener('click',event=>{const button=event.target.closest('[data-pr-type]');if(!button)return;type=button.dataset.prType;stage='all';saveFilters();renderFilters();renderRows(true);$('pr-type-filters').querySelector(`[data-pr-type="${type}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
+  for(const id of ['pr-filters','pr-secondary-filters'])$(id).addEventListener('click',event=>{const button=event.target.closest('[data-pr-stage]');if(!button)return;stage=button.dataset.prStage;saveFilters();renderFilters();renderRows(true);$(id).querySelector(`[data-pr-stage="${stage}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
+  $('pr-search').addEventListener('input',event=>{query=event.target.value;renderRows(true);});
+  $('pr-clear').addEventListener('click',()=>{type='all';stage='all';query='';$('pr-search').value='';saveFilters();renderFilters();renderRows(true);});
   $('pr-records').addEventListener('click',event=>{
+    const sort = event.target.closest('[data-pr-sort]');
+    if (sort) {
+      const key = sort.dataset.prSort;
+      // A third click restores the register's stage and priority order.
+      if (key === sortKey && descending) { sortKey = ''; descending = false; }
+      else { descending = key === sortKey; sortKey = key; }
+      updateLayoutControls();
+      renderRows(true);
+      return;
+    }
+    const topic = event.target.closest('[data-pr-open]');
+    if (topic) { openFromTable(topic); return; }
+    if (event.target.closest('[data-pr-back]')) { showTable(); return; }
     if(window.WorkshopRelations?.handle(event))return;
     const edit=event.target.closest('button[data-edit]');
     if(edit){window.WorkshopAdmin?.open(edit.dataset.edit);return;}
@@ -226,7 +320,8 @@
     if(item&&window.WorkshopFollowups.isClosed(item,feed)){window.WorkshopArchive?.reveal('item:'+id);return;}
     if(!rows.some(row=>row.item.id===id))return;
     type=model.transactionType(item.procurement);stage='all';query='';$('pr-search').value='';expanded.add(id);saveFilters();
-    selectView('procurement');renderFilters();renderRows();
+    returnPoint = null;
+    selectView('procurement');renderFilters();setLayout('details', false);
     const target=$('pr-detail-'+id);
     target?.scrollIntoView({block:'center',behavior:'smooth'});
   }};
