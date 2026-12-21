@@ -2,6 +2,7 @@
 (() => {
   const I=window.WorkshopI18n;
   const model=globalThis.WorkshopProcurement;
+  const materials=window.WorkshopMaterials;
   const $=id=>document.getElementById(id);
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normal=value=>String(value??'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\u064B-\u065F]/g,'').trim();
@@ -32,6 +33,7 @@
   function rowStage(row) {
     const stages = [row.item.stage, row.meta.stage];
     if (stages.includes('cancelled')) return 'cancelled';
+    if (materials.cash(row.meta) && stages.includes('lpo_pending')) return 'other';
     if (stages.includes('closed_unreceived')) return 'closed_unreceived';
     if (stages.some(id => id === 'completed' || id === 'received')) return 'closed_complete';
     return type === 'petty_cash' ? model.cashStage(row.meta) : model.displayStage(row.meta.stage);
@@ -99,7 +101,8 @@
       selectView(peers[i].dataset.view);peers[i].focus();
     });
   }
-  function requestReference(meta){
+  function requestReference(meta,item){
+    if(materials.cash(meta))return '<bdi>'+escape(materials.summary(item).ref||'النثريات')+'</bdi>';
     const transactionType=model.transactionType(meta);
     const prefix=transactionType==='pr'?'':escape(typeLabels[transactionType])+' · ';
     if(meta.prNumber)return `${prefix}${escape(meta.numberType||(transactionType==='direct'?'DPR':'PR'))} <bdi>${escape(meta.prNumber)}</bdi>`;
@@ -118,7 +121,7 @@
     }
     const count = '<span>المستلم المسجّل</span> <strong>' + amount(received) + '</strong> <span>من</span> ' + total;
     if (unconfirmed && received < required) return count + ' · ' + pending;
-    return count + ' · <span>المتبقي</span> <strong>' + amount(window.WorkshopOrders.outstanding(required, received)) + '</strong>';
+    return count;
   }
   function coverageCount(line) {
     return receiptCount(line.received, line.required, line.unit, line.receiptUnconfirmed);
@@ -135,6 +138,7 @@
     return list(lines.slice(0, 2)) + more;
   }
   function receiptOverview(meta) {
+    if(materials.cash(meta))return '';
     const orders = meta.orders || [];
     const badges = orders.map(order => {
       const badge = `<span class="purchase-sub">LPO <bdi>${escape(order.lpoNumber)}</bdi> · <span>${escape(window.WorkshopOrders.states[order.receiptState])}</span></span>`;
@@ -147,7 +151,7 @@
     return badges + receiptList(meta.coverage, label, coverageCount);
   }
   function coverageDetails(meta) {
-    if (!meta.coverage) return '';
+    if (materials.cash(meta) || !meta.coverage) return '';
     const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO','كميات الاستلام'];
     const rows = meta.coverage.map(line => {
       const fields = [line.sap, line.code, line.unit, line.required, line.ordered, formatQuantity.format(window.WorkshopOrders.outstanding(line.required, line.ordered))];
@@ -158,7 +162,7 @@
   }
   function orderDetails(meta){
     const orders=meta.orders||[];
-    if(model.transactionType(meta)==='petty_cash'&&!orders.length)return '';
+    if(materials.cash(meta))return '';
     if(!orders.length)return `<div class="detail-full"><h4>أوامر الشراء والاستلام</h4><p class="missing-value">لم يُسجل أمر شراء LPO بعد.</p></div>`;
     const receiptEntry = feed?.deliverySheetUrl && orders.some(order => order.lines.length && !['received','cancelled','closed_unreceived'].includes(order.receiptState))
       ? `<p><a href="${escape(feed.deliverySheetUrl)}" target="_blank" rel="noopener noreferrer">تحديث الكمية في سجل التوريد</a> · <span>أدخل إجمالي المستلم حتى اليوم لكل بند.</span></p>` : '';
@@ -171,32 +175,34 @@
     const back = returnPoint?.id === item.id
       ? '<div class="detail-full"><button type="button" class="refresh-button" data-pr-back>الرجوع إلى الجدول</button></div>'
       : '';
-    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid">${back}<div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${coverageDetails(meta)}${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
+    return `<tr id="pr-detail-${escape(item.id)}" class="purchase-detail" ${expanded.has(item.id)?'':'hidden'}><td colspan="6"><div class="detail-grid">${back}<div><h4>الحالة المسجلة</h4><p>${escape(item.status)}</p><p class="detail-meta"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p></div><div><h4>جهة المتابعة</h4><p>${escape(item.followUpWith)}</p></div><div><h4>نوع المعاملة</h4><p>${escape(typeLabels[model.transactionType(meta)])}</p></div><div><h4>مرحلة المعاملة</h4><p>${escape(model.stageLabel(meta))}</p></div>${window.WorkshopPurchaseTable.details(item)}${coverageDetails(meta)}${orderDetails(meta)}${window.WorkshopRelations?.forItem(item,feed)||''}${item.notes?`<div class="detail-full"><h4>الملاحظات</h4><p>${escape(item.notes)}</p></div>`:''}${linked.length?`<div class="detail-full"><h4>بنود فنية مرتبطة بنفس الطلب</h4>${linked.map(x=>`<p>${escape(x.title)} — ${escape(x.action)}</p>`).join('')}</div>`:''}<div class="detail-full"><h4>المراجع</h4><ul class="sources">${sources}</ul></div></div></td></tr>`;
   }
   function updateLayoutControls() {
     for (const button of $('pr-layout-switch').querySelectorAll('[data-pr-layout]')) {
       button.setAttribute('aria-pressed', String(layout === button.dataset.prLayout));
     }
+    $('pr-order-note').hidden=type==='petty_cash'||layout!=='table';
+    $('pr-cash-note').hidden=type!=='petty_cash'||layout!=='table';
     $('pr-sort-hint').hidden = layout === 'table' && Boolean(sortKey);
   }
 
   function renderRows(resetTableScroll = false){
     if(!feed)return;
     const scope=scopedRows(),options=stageOptions(scope);
-    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,x.meta.prNumber,x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
+    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,...materials.search(x.item),x.meta.prNumber,materials.cash(x.meta)?null:x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(materials.cash(x.meta)?[]:x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
     window.WorkshopPresentation?.setItems('procurement', visible.map(({item})=>item), stage==='all'?typeLabels[type]:(Object.fromEntries(options)[stage]||'حالات أخرى'));
     $('pr-count').textContent=visible.length+' / '+scope.length;
     $('pr-empty').hidden=visible.length!==0;$('pr-records').hidden=visible.length===0;
     if (layout === 'table') {
       const records = $('pr-records');
       const oldGrid = records.querySelector('.pr-grid-scroll');
-      const left = oldGrid?.scrollLeft || 0;
+      const left = Boolean(oldGrid?.querySelector('.pr-cash-grid')) === (type==='petty_cash') ? oldGrid?.scrollLeft || 0 : 0;
       const top = resetTableScroll ? 0 : oldGrid?.scrollTop || 0;
       const active = document.activeElement;
       const focusedItem = records.contains(active) ? active.dataset.prOpen : null;
       const focusedSort = records.contains(active) ? active.dataset.prSort : null;
       const gridFocused = oldGrid && active === oldGrid;
-      records.innerHTML = visible.length ? window.WorkshopPurchaseTable.render(visible, sortKey, descending, activeOrderStages) : '';
+      records.innerHTML = visible.length ? window.WorkshopPurchaseTable.render(visible, sortKey, descending, activeOrderStages, type) : '';
       const grid = records.querySelector('.pr-grid-scroll');
       if (grid) {
         grid.scrollLeft = left;
@@ -218,7 +224,7 @@
           `<span class="stage stage-${escape(id)}">${escape(model.stageLabels[id])}</span>`
         ).join(' ');
         const amount=typeof meta.amountAed==='number'?`<bdi>${number.format(meta.amountAed)}</bdi><span class="purchase-sub">${meta.amountBasis==='estimated'?'قيمة تقديرية':meta.amountBasis==='quoted'?'قيمة العرض':'قيمة مسجلة'}</span>`:'<span class="missing-value">غير مسجل</span>';
-        return `<tr class="purchase-row"><td class="purchase-number">${rows.indexOf(row)+1}</td><td class="purchase-topic"><span class="purchase-reference">${requestReference(meta)}</span><h4>${escape(item.title)}</h4>${receiptOverview(meta)}</td><td class="purchase-amount" data-label="القيمة بالدرهم">${amount}${meta.amountNote?`<span class="purchase-sub">${escape(meta.amountNote)}</span>`:''}</td><td class="purchase-budget" data-label="بند الموازنة"><bdi>${escape(meta.budgetCode||'غير مسجل')}</bdi></td><td class="purchase-action"><span class="stage stage-${escape(item.stage)}">${escape(model.stageLabel(meta))}</span> ${orderBadges}<p>${escape(item.action)}</p><span class="purchase-sub">${escape(item.owner)} · آخر معلومة <bdi>${escape(date(item.informationDate))}</bdi></span></td><td class="purchase-toggle">${window.WorkshopAdmin?.canEdit()?`<button type="button" class="edit-button" data-edit="${escape(item.id)}" aria-label="تعديل ${escape(item.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/></svg></button>`:''}<button class="expand-button" type="button" data-pr-item="${escape(item.id)}" aria-label="تفاصيل ${escape(item.title)}" aria-expanded="${expanded.has(item.id)}" aria-controls="pr-detail-${escape(item.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td></tr>${detailRow(row)}`;
+        return `<tr class="purchase-row"><td class="purchase-number">${rows.indexOf(row)+1}</td><td class="purchase-topic"><span class="purchase-reference">${requestReference(meta,item)}</span><h4>${escape(item.title)}</h4>${receiptOverview(meta)}</td><td class="purchase-amount" data-label="القيمة بالدرهم">${amount}${meta.amountNote?`<span class="purchase-sub">${escape(meta.amountNote)}</span>`:''}</td><td class="purchase-budget" data-label="بند الموازنة"><bdi>${escape(meta.budgetCode||'غير مسجل')}</bdi></td><td class="purchase-action"><span class="stage stage-${escape(item.stage)}">${escape(model.stageLabel(meta))}</span> ${orderBadges}<p>${escape(item.action)}</p><span class="purchase-sub">${escape(item.owner)} · آخر معلومة <bdi>${escape(date(item.informationDate))}</bdi></span></td><td class="purchase-toggle">${window.WorkshopAdmin?.canEdit()?`<button type="button" class="edit-button" data-edit="${escape(item.id)}" aria-label="تعديل ${escape(item.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/></svg></button>`:''}<button class="expand-button" type="button" data-pr-item="${escape(item.id)}" aria-label="تفاصيل ${escape(item.title)}" aria-expanded="${expanded.has(item.id)}" aria-controls="pr-detail-${escape(item.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td></tr>${detailRow(row)}`;
       }).join('');
       return `<section class="purchase-stage-group" aria-label="${escape(label)}"><h4 class="purchase-stage-heading">${escape(label)} <span>${group.length}</span></h4><table class="purchase-table"><thead><tr><th scope="col">#</th><th scope="col">رقم الطلب والموضوع</th><th scope="col">القيمة — درهم</th><th scope="col">الموازنة</th><th scope="col">الحالة والإجراء المطلوب</th><th scope="col"><span class="sr-only">التفاصيل</span></th></tr></thead><tbody>${body}</tbody></table></section>`;
     }).join('');
@@ -233,8 +239,10 @@
     const secondary=[...(cash?[]:operationalOptions(model.secondaryStages)),...options.filter(([id])=>id==='other'||(id==='closed_unreceived'&&scope.some(row=>rowStage(row)===id)))];
     $('pr-secondary-filters').innerHTML=buttons(secondary);
     $('pr-secondary-statuses').hidden=secondary.length===0;
-    $('pr-order-note').hidden=cash||type==='contract';
+    $('pr-order-note').hidden=cash||layout!=='table';
+    $('pr-cash-note').hidden=!cash||layout!=='table';
     $('pr-summary').hidden=cash||type==='contract';
+    $('pr-paid-closed').hidden=cash;
     const stats=model.metrics(scope.filter(row=>['pr','direct'].includes(model.transactionType(row.meta)) && !['cancelled','closed_complete','closed_unreceived'].includes(rowStage(row))));
     $('pr-numbered').textContent=stats.numbered;$('pr-unnumbered').textContent=stats.unnumbered;$('pr-quotes').textContent=stats.quotes;$('pr-received').textContent=stats.received;
   }
@@ -292,11 +300,13 @@
     $('closed-tab-count').textContent=F.archiveEntries(feed).length;
     renderFilters();renderRows();
   });
-  $('pr-type-filters').addEventListener('click',event=>{const button=event.target.closest('[data-pr-type]');if(!button)return;type=button.dataset.prType;stage='all';saveFilters();renderFilters();renderRows(true);$('pr-type-filters').querySelector(`[data-pr-type="${type}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
+  $('pr-type-filters').addEventListener('click',event=>{const button=event.target.closest('[data-pr-type]');if(!button)return;type=button.dataset.prType;stage='all';if(['settlement','lpo','due'].includes(sortKey)){sortKey='';descending=false;}updateLayoutControls();saveFilters();renderFilters();renderRows(true);$('pr-type-filters').querySelector(`[data-pr-type="${type}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
   for(const id of ['pr-filters','pr-secondary-filters'])$(id).addEventListener('click',event=>{const button=event.target.closest('[data-pr-stage]');if(!button)return;stage=button.dataset.prStage;saveFilters();renderFilters();renderRows(true);$(id).querySelector(`[data-pr-stage="${stage}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
   $('pr-search').addEventListener('input',event=>{query=event.target.value;renderRows(true);});
   $('pr-clear').addEventListener('click',()=>{type='all';stage='all';query='';$('pr-search').value='';saveFilters();renderFilters();renderRows(true);});
   $('pr-records').addEventListener('click',event=>{
+    const lines = event.target.closest('[data-pr-lines]');
+    if (lines) { window.WorkshopPurchaseTable.toggle(lines); return; }
     const sort = event.target.closest('[data-pr-sort]');
     if (sort) {
       const key = sort.dataset.prSort;

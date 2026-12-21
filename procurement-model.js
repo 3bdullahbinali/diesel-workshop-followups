@@ -20,7 +20,13 @@
   // Combine the display category while retaining the actual evidence-backed stage.
   const stageLabels={...Object.fromEntries(stages),offers_received:'وصلت العروض',evaluation:'تحت التقييم'};
   const displayStage=stage=>['offers_received','evaluation'].includes(stage)?'offers_evaluation':stage;
-  const stageLabel=meta=>transactionType(meta)==='petty_cash'?(cashStageLabels[cashStage(meta)]||stageLabels[meta?.stage]||'حالات أخرى'):(stageLabels[meta?.stage]||'حالات أخرى');
+  function stageLabel(meta) {
+    if (transactionType(meta)==='petty_cash') {
+      if(meta.stage==='lpo_pending') return 'بحاجة لمراجعة المرحلة';
+      return cashStageLabels[cashStage(meta)]||stageLabels[meta.stage]||'حالات أخرى';
+    }
+    return stageLabels[meta?.stage]||'حالات أخرى';
+  }
   // Unnumbered, linked, deferred and cancelled purchase records remain purchase-related.
   const isPurchaseRelated=item=>Boolean(item.procurement);
   // Awaiting closure and cancelled purchase requests are not confirmed completion.

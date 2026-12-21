@@ -75,7 +75,17 @@
   function fill(item) {
     const meta = item?.procurement || null;
     options($('admin-priority'), priorities, item?.priority || 'medium');
-    options($('admin-stage'), window.WorkshopSheets.stages, item?.stage || 'coordination');
+    const isCash = meta?.transactionType === 'petty_cash';
+    const purchaseStages = {...window.WorkshopSheets.stages};
+    const allowedKinds = {...kinds};
+    if (isCash) {
+      delete purchaseStages.lpo_pending;
+      delete allowedKinds.lpo;
+    }
+    for (const field of ['admin-pr-lpo','admin-pr-number','admin-pr-numbertype','admin-pr-kind']) {
+      $(field).closest('label').hidden = isCash;
+    }
+    options($('admin-stage'), purchaseStages, item?.stage || 'coordination');
     options($('admin-group'), groups(), item?.group || Object.keys(groups())[0]);
     options($('admin-area'), window.WorkshopSheets.areas, item?.area || 'procurement');
     options($('admin-action-at'), window.WorkshopSheets.actions, item?.actionAt || 'unassigned');
@@ -84,9 +94,8 @@
     for (const field of dialogFields()) field.hidden = !features.operational;
     // Reader aliases use the same labels as the write API. Preserve their meaning.
     const purchaseKind=({unregistered:'unnumbered',request:'unnumbered',lpo_only:'lpo'}[meta?.kind]||meta?.kind);
-    options($('admin-pr-kind'), kinds, kinds[purchaseKind] ? purchaseKind : 'pr');
+    options($('admin-pr-kind'), allowedKinds, allowedKinds[purchaseKind] ? purchaseKind : (isCash ? 'unnumbered' : 'pr'));
     const P = window.WorkshopProcurement;
-    const purchaseStages = {...window.WorkshopSheets.stages};
     if (meta && P.transactionType(meta)==='pr' && meta.kind!=='linked' &&
         (!meta.coverage || meta.coverage.every(line => line.received >= line.required))) {
       purchaseStages.paid_closed = P.paidClosureLabel;
@@ -181,7 +190,7 @@
         stage: $('admin-pr-stage').value,
         prNumber: $('admin-pr-number').value.trim(),
         numberType: $('admin-pr-numbertype').value.trim(),
-        lpoNumber: $('admin-pr-lpo').value.trim(),
+        lpoNumber: editing?.procurement?.transactionType === 'petty_cash' ? '' : $('admin-pr-lpo').value.trim(),
         amountAed: $('admin-pr-amount').value.trim(),
         amountBasis: $('admin-pr-basis').value,
         budgetCode: $('admin-pr-budget').value.trim(),

@@ -110,6 +110,11 @@
     const result=JSON.parse(JSON.stringify(data));
     for(const item of result.items){
       if(!item.procurement)continue;
+      if (item.procurement.transactionType === 'petty_cash') {
+        item.procurement.orders = [];
+        delete item.procurement.coverage;
+        continue;
+      }
       const list=[...orders.values()].filter(order=>order.itemId===item.id);
       const legacy=item.procurement.lpoNumber;
       if(legacy&&!list.some(order=>order.lpoNumber===legacy)){

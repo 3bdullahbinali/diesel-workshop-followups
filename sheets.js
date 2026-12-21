@@ -192,8 +192,20 @@
     const readLines=config.deliverySheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.deliverySheetId,'A1:J20001').then(r=>tableRows(r,root.WorkshopOrders.lineHeaders));
     const readRequestLines=config.requestLineSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.requestLineSheetId,'A1:F20001').then(r=>tableRows(r,root.WorkshopOrders.requestLineHeaders));
     // AA:AB add transaction type/phase; older sheets remain valid unchanged.
-    const [main,refs,english,orders,lines,letters,equipment,jobs,requestLines]=await Promise.all([query(config.spreadsheetId,config.mainSheetId,'A1:AB5001'),query(config.spreadsheetId,config.sourceSheetId,'A1:E20001'),translations,readOrders,readLines,readLetters,readEquipment,readJobs,readRequestLines]);
-    const result=root.WorkshopOrders.attach(merge(snapshot,tableRows(main,headers,[...optionalHeaders,...transactionHeaders]),tableRows(refs,sourceHeaders)),orders,lines,requestLines);
+    const materials = root.WorkshopMaterials;
+    // A temporary failure in the cash ledger must not replace a live record with a zero.
+    const optionalSheet = (tab, range, labels) => query(config.spreadsheetId,tab,range,9000,'select * where A is not null')
+      .then(response=>tableRows(response,labels)).catch(()=>null);
+    const [main,refs,english,orders,lines,letters,equipment,jobs,requestLines,cashRows,movements] = await Promise.all([
+      query(config.spreadsheetId,config.mainSheetId,'A1:AF5001'),
+      query(config.spreadsheetId,config.sourceSheetId,'A1:E20001'),
+      translations,readOrders,readLines,readLetters,readEquipment,readJobs,readRequestLines,
+      optionalSheet('مواد النثريات','A5:R5001',materials.cashHeaders),
+      optionalSheet('حركة النثريات','A5:M10001',materials.movementHeaders)
+    ]);
+    const records=tableRows(main,headers,[...optionalHeaders,...transactionHeaders,...materials.inputHeaders]);
+    const result=root.WorkshopOrders.attach(merge(snapshot,records,tableRows(refs,sourceHeaders)),orders,lines,requestLines);
+    materials.attach(result,records,requestLines,cashRows,movements);
     if (config.deliverySheetId != null) {
       result.deliverySheetUrl = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(config.spreadsheetId) + '/edit#gid=' + encodeURIComponent(config.deliverySheetId);
     }
