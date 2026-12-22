@@ -17,7 +17,7 @@ const check = (label, ok, detail = '') => {
   if (!ok) failures++;
 };
 
-const pages = ['index.html', 'readiness.html', 'resources.html'];
+const pages = ['index.html', 'readiness.html', 'resources.html', 'rain.html'];
 const refs = pages.flatMap(page => [...read(page).matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map(m => m[1]));
 // روابط الصفحات بعضها إلى بعض ليست أصولاً مخزَّنة، فلا إصدار عليها.
 const assets = refs.filter(r => !r.split('?')[0].endsWith('.html'));
@@ -73,3 +73,4 @@ for (const [label, a, b] of headerPairs) {
 
 console.log(failures ? `\nفشل ${failures} فحصاً — لا تنشر قبل إصلاحها.` : '\nجاهز للنشر.');
 process.exit(failures ? 1 : 0);
+

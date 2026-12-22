@@ -506,3 +506,20 @@ GitHub Pages مفعّل من فرع `main` والمجلد `/(root)`. تُنشر 
 
 مصدر النسخة: `14d6153ebaf56de2bb4838306a54d18258ff93a9`. إعدادات الشيت ومعرّفا الورقتين محفوظة في `sheets-config.json`. لم تُنسخ إعدادات استضافة Sites أو بيانات اعتماد المصدر أو ملفات الاستيراد.
 
+
+
+## Current rain sectors and workshop follow-up
+
+`rain.html` is the current 2026–2027 operations view, linked from the main dashboard and the existing pump ledger. It reads three native tables from the readiness workbook without changing sharing or requiring an Apps Script deployment:
+
+| Table | gid | Purpose |
+| --- | --- | --- |
+| حالة مضخات القطاعات | 65027004 | One observation per pump and sector; location, deployment, condition, verification date and owner |
+| احتياج الأمطار الحالي | 65027005 | Current requirements by sector and size; blank means unknown |
+| متابعة صيانة المعدات | 65027006 | Workshop jobs, completion and separate handover evidence |
+
+Update links open the exact source row in Google Sheets. Editing requires the existing Sheet permissions; the page itself does not pretend to save data. Dropdowns, date columns and orange input cells guide team edits. Use a unique observation/work ID for new records. Source files are recorded per row; prior Excel copies are import references, not a second live editing source. The existing ledger and hose views remain available as references.
+
+The page refreshes all three tables atomically every 30 seconds when visible. Failed reads retain the last successful view with a visible warning. Missing requirements are not zero. Gaps and surplus are calculated per size. Repeated active asset identities across locations are excluded from site coverage until a previous assignment is marked transferred/returned. Short ambiguous numeric asset labels are not auto-linked. A newer workshop record prevents an old site report from establishing coverage until dated handover or a later field check. Completed repair alone is not delivery. Field reports older than 7 days enter the action queue; counts remain explicitly tied to the latest reported evidence.
+
+`node tools/test-rain.js` checks these rules, identity normalization and physical sheet-row links. `node tools/verify-release.js` covers the new page too. No operational data snapshot is committed with the new page.
