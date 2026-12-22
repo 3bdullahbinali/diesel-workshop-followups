@@ -619,7 +619,7 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     if (!lock.tryLock(25000)) return json({ok:false, error:'الخادم مشغول، أعد المحاولة.'});
-    return json(handle(body || {}));
+    return json(cashDispatch_(body || {}));
   } catch (error) {
     return json({ok:false, error:String(error && error.message ? error.message : error)});
   } finally {

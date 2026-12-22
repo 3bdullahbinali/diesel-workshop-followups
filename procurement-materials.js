@@ -52,7 +52,7 @@
       if (text(r[17])) review = true;
       ids.add(id);
       lines.push({id, description:text(r[2]), equipment:text(r[3]), required:number(r[4]),
-        received:number(r[5]), used:number(r[6]), unit:text(r[9]), code:text(r[10])});
+        received:number(r[5]), used:number(r[6]), paid:number(r[11]), unit:text(r[9]), code:text(r[10])});
     }
     const key = keyOf(ref);
     const ambiguous = (index.owners.get(key)?.size || 0) > 1;

@@ -14,6 +14,11 @@ class Range {
     return out;
   }
   getValue(){ return this.getValues()[0][0]; }
+  getFormulas(){
+    return this.getValues().map((line,r)=>line.map((v,c)=>this.sheet.formula(this.row+r,this.col+c)));
+  }
+  getFormula(){ return this.getFormulas()[0][0]; }
+  clearContent(){ return this.setValues(this.getValues().map(line=>line.map(()=>''))); }
   setValues(values){
     values.forEach((line,r)=>line.forEach((v,c)=>this.sheet.set(this.row+r,this.col+c,v)));
     return this;
@@ -27,6 +32,8 @@ class Sheet {
   getSheetId(){ return this.id; }
   hideSheet(){ this.hidden=true; }
   setFrozenRows(){}
+  getMaxRows(){ return Math.max(1000,this.getLastRow()); }
+  formula(){ return ''; }
   cell(r,c){ const row=this.rows[r-1]; const v=row?row[c-1]:''; return v===undefined?'':v; }
   set(r,c,v){ while(this.rows.length<r) this.rows.push([]); const row=this.rows[r-1]; while(row.length<c) row.push(''); row[c-1]=v; }
   getRange(r,c,rows=1,cols=1){ return new Range(this,r,c,rows,cols); }
@@ -46,6 +53,7 @@ class Book {
 }
 const book = new Book();
 global.SpreadsheetApp = {
+  flush(){},
   openById: () => book,
   getActiveSpreadsheet: () => book
 };
@@ -69,6 +77,7 @@ global.LockService = {getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})};
 global.ContentService = {MimeType:{JSON:'json'}, createTextOutput:t=>({setMimeType(){return this;}, getContent:()=>t})};
 
 // تحميل السكربت
-const code = fs.readFileSync(require('path').join(__dirname, '..', 'workshop-api.gs'),'utf8');
+global.PropertiesService = {getScriptProperties:()=>({getProperty:key=>key==='CASH_EDITOR'?'test_editor':null})};
+const code = fs.readFileSync(require('path').join(__dirname, '..', 'workshop-api.gs'),'utf8')+'\n'+fs.readFileSync(require('path').join(__dirname,'..','petty-cash.gs'),'utf8');
 (0,eval)(code + '\n;globalThis.__api={setup,addUser:saveUser,resetPassword,doPost,doGet,addOperationalColumns,addLettersSheet,addEquipmentSheet,addJobsSheet,addAccounts,setAccounts:function(list){ACCOUNTS_TO_ADD=list;},fillOperationalValues,listUsers,renameUser,setUserActive,findUserRow,sheetByName,CONFIG,HEADERS,SOURCE_HEADERS};');
 module.exports = {book, Sheet, api: globalThis.__api};

@@ -81,6 +81,12 @@
   function orderCell(list,content) {
     return list.length ? list.map(order=>`<span class="pr-grid-order">${content(order)}</span>`).join('') : missing;
   }
+  function cashButton(item) {
+    if(!cash(item.procurement) || !window.WorkshopAdmin?.canEdit?.() || !materials.summary(item).lines.length) return '';
+    if(!window.WorkshopAdmin.canCash?.()) return window.WorkshopAdmin.cashReady?.() ? '' :
+      '<small class="pc-wait">تسجيل الحركات بانتظار تحديث خدمة الحفظ.</small>';
+    return '<button class="pc-launch" type="button" aria-haspopup="dialog" data-petty-open="'+escape(item.id)+'">حركات النثريات والموافقات</button>';
+  }
   function lineList(m) {
     if(!m.lines.length) return '';
     const detailCount=m.count>m.lines.length
@@ -90,7 +96,8 @@
       const qty = l.required==null ? '' : bdi(quantity(l.required)+' '+l.unit);
       const receipt = l.received==null ? '' : ' · <span>المستلم أو المنفّذ</span> '+bdi(quantity(l.received));
       const used = l.used==null ? '' : ' · <span>المستخدم</span> '+bdi(quantity(l.used));
-      return `<li><span>${name||bdi(l.id)}</span><span>${qty}${receipt}${used}</span></li>`;
+      const payment=l.paid==null?'':' · <span>المدفوع للبند (د.إ)</span> '+bdi(money(l.paid));
+      return `<li><span>${name||bdi(l.id)}</span><span>${qty}${receipt}${used}${payment}</span></li>`;
     }).join('')+'</ul>';
   }
   function measures(item,m,interactive=true) {
@@ -118,7 +125,7 @@
     const settlement=m.settlement ? `<div><span>حالة التسوية</span> · <strong>${escape(m.settlement)}</strong></div>` : '';
     return `<div class="detail-full pr-material-details"><h4>المواد والمبالغ بالدرهم</h4>
       <div class="pr-measures pr-measure-labels">${metrics.map(([k,label])=>`<span>${k==='received' && cash(item.procurement)?'العهدة المستلمة':label}</span>`).join('')}</div>
-      ${measures(item,m,false)}${settlement}${lineList(m)}</div>`;
+      ${measures(item,m,false)}${settlement}${cashButton(item)}${lineList(m)}</div>`;
   }
   function rowHtml({item,meta,m},activeOrderStages,onlyCash) {
     const list=orderList(meta), isCash=cash(meta), id=escape(item.id);
@@ -139,7 +146,7 @@
     const field=(key,value)=>`<td class="pr-grid-${key}"><span class="pr-grid-text" dir="auto" title="${escape(value)}">${escape(value)||missing}</span></td>`;
     return `<tr>
       <td class="pr-grid-number">${reference(meta,m)}</td>
-      <th scope="row" class="pr-grid-subject"><button type="button" class="pr-grid-open" data-pr-open="${id}"><span class="sr-only">تفاصيل</span> <span class="pr-grid-text" dir="auto" title="${escape(item.title)}">${escape(title)||missing}</span></button></th>
+      <th scope="row" class="pr-grid-subject"><button type="button" class="pr-grid-open" data-pr-open="${id}"><span class="sr-only">تفاصيل</span> <span class="pr-grid-text" dir="auto" title="${escape(item.title)}">${escape(title)||missing}</span></button>${cashButton(item)}</th>
       <td class="pr-grid-materials">${measures(item,m)}${m.lines.length?`<div id="pr-lines-${id}" ${opened.has(item.id)?'':'hidden'}>${lineList(m)}</div>`:''}</td>
       <td class="pr-grid-stage">${stages.join(' ')}</td>
       ${orderCells}${field('owner',item.owner)}${field('contact',item.followUpWith)}${field('action',item.action)}
@@ -179,5 +186,5 @@
     if (panel.hidden) opened.delete(key); else opened.add(key);
     button.setAttribute('aria-expanded',String(!panel.hidden));
   }
-  window.WorkshopPurchaseTable = {render,details,toggle};
+  window.WorkshopPurchaseTable = {render,details,toggle,cashButton};
 })();

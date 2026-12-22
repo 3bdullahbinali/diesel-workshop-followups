@@ -48,6 +48,8 @@
     }
   }
   const canEdit = () => Boolean(session);
+  const canCash = () => Boolean(session && features.cashVersion===1 && features.cashEditor===true);
+  const linkedCash = item => item?.procurement?.transactionType==='petty_cash' && window.WorkshopMaterials.summary(item).lines.length>0;
   const canDelete = () => session?.user?.role === 'admin';
 
   function sync() {
@@ -523,8 +525,22 @@
   window.WorkshopAdmin = {
     canEdit,
     canDelete,
+    canCash,
+    cashReady:()=>Boolean(session && features.cashVersion===1),
+    async cash(id,entry) {
+      if(!canCash()) throw new Error(I.t('تسجيل النثريات غير متاح لهذا الحساب.'));
+      const attempt=authRevision;
+      const response=await call(entry?'cash-save':'cash-state',entry?{id,entry}:{id});
+      if(attempt!==authRevision || !canCash())throw new Error(I.t('انتهت الجلسة، سجّل الدخول من جديد.'));
+      return response.state;
+    },
     open(id) {
       const item = data?.items.find(record => record.id === id);
+      if (linkedCash(item)) {
+        if (canCash()) window.WorkshopCash.open(id);
+        else window.WorkshopApp?.notice(I.t(features.cashVersion?'تسجيل النثريات غير متاح لهذا الحساب.':'تسجيل الحركات بانتظار تحديث خدمة الحفظ.'),true);
+        return;
+      }
       if (item && canEdit()) openEditor(item);
     },
     openLetter(id, taskId) {

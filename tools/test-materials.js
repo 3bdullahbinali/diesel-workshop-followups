@@ -94,3 +94,17 @@ test('Mixed list sorts amounts numerically, keeps unknowns last and totals docum
   assert.match(totals,/قيمة المواد المستلمة/);
   assert.match(totals,/جزئي/);
 });
+
+test('Entry requires an authorised session, a linked record and the new ledger endpoint',()=>{
+  const item=cash([advance,payment]);
+  assert.doesNotMatch(render([item]),/data-petty-open/);
+  site.WorkshopAdmin={canEdit:()=>true,canCash:()=>false,cashReady:()=>false};
+  assert.match(render([item]),/pc-wait/);
+  site.WorkshopAdmin.cashReady=()=>true;
+  assert.doesNotMatch(render([item]),/data-petty-open/);
+  site.WorkshopAdmin.canCash=()=>true;
+  assert.match(render([item]),/data-petty-open="cash"/);
+  assert.match(T.details(item),/data-petty-open="cash"/);
+  assert.doesNotMatch(render([cash([],[])]),/data-petty-open/);
+  delete site.WorkshopAdmin;
+});

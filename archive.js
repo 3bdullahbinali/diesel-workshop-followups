@@ -37,7 +37,8 @@
   }
   function taskCard(entry){
     const item=entry.record,meta=item.procurement,job=F.jobFor(item,feed),linked=meta?.kind==='linked';
-    const editable=window.WorkshopAdmin?.canEdit();
+    const cash=meta && P.transactionType(meta)==='petty_cash' && window.WorkshopMaterials.summary(item).lines.length;
+    const editable=window.WorkshopAdmin?.canEdit() && !cash;
     const linkedJobs=(feed.jobs||[]).filter(job=>job.taskId===item.id);
     const closureLabel=linked?'متابعة مرتبطة بطلب شراء — مكتملة':completion[endState(entry)];
     const ref=meta?.prNumber?'PR '+meta.prNumber:item.reference;
@@ -48,7 +49,7 @@
       <div class="record-context"><span class="source-tag">${escape(F.closedKinds[entry.kind])}</span>${entry.kind==='general'?`<span>${escape(F.homeLabels[entry.category])}</span>`:''}<span class="stage stage-completed">${escape(closureLabel)}</span></div>
       <h4>${escape(item.title)}</h4><p class="reference" dir="auto">${escape(ref)}</p>
       <p class="archive-status">${escape(item.status)}</p><p class="archive-action">${escape(item.action)}</p>
-      ${purchase}${jobMeta}<p class="owner">${escape(item.owner)}</p><p class="archive-time"><span>آخر معلومة</span>: <time datetime="${escape(item.informationDate||'')}">${escape(date(item.informationDate))}</time></p>
+      ${cash?window.WorkshopPurchaseTable.cashButton(item):""}${purchase}${jobMeta}<p class="owner">${escape(item.owner)}</p><p class="archive-time"><span>آخر معلومة</span>: <time datetime="${escape(item.informationDate||'')}">${escape(date(item.informationDate))}</time></p>
       <p class="archive-time"><span>آخر تعديل للبند</span>: <time translate="no" datetime="${escape(item.updatedAt||'')}">${escape(window.WorkshopRecordTime(item.updatedAt))}</time> <span>بتوقيت الإمارات</span></p>
       ${linked&&meta.parentItemId?`<button type="button" class="link-button" data-goto="${escape(meta.parentItemId)}">فتح طلب الشراء المرتبط</button>`:''}
       ${editable?`<div class="archive-edit-actions"><button type="button" class="link-button" data-edit="${escape(item.id)}">تعديل المتابعة</button>${linkedJobs.map(job=>`<button type="button" class="link-button" data-edit-job="${escape(job.id)}">تعديل العمل</button>`).join('')}</div>`:''}

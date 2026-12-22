@@ -1,5 +1,9 @@
 /* Interface labels only; operational translations remain in the connected sheet. */
 Object.assign(window.WorkshopEnglish, {
+  "حركات النثريات والموافقات": "Petty cash & approvals",
+  "المدفوع للبند (د.إ)": "Line payment (AED)",
+  "تسجيل النثريات غير متاح لهذا الحساب.": "Petty cash entries are not enabled for this account.",
+  "تسجيل الحركات بانتظار تحديث خدمة الحفظ.": "Entry requires the updated register service.",
   "المرجع": "Reference",
   "عدد البنود": "Lines",
   "تفاصيل متاحة": "Available lines",
