@@ -98,13 +98,32 @@ test('Mixed list sorts amounts numerically, keeps unknowns last and totals docum
 test('Entry requires an authorised session, a linked record and the new ledger endpoint',()=>{
   const item=cash([advance,payment]);
   assert.doesNotMatch(render([item]),/data-petty-open/);
+  assert.match(render([item]),/pc-signin/);
   site.WorkshopAdmin={canEdit:()=>true,canCash:()=>false,cashReady:()=>false};
   assert.match(render([item]),/pc-wait/);
   site.WorkshopAdmin.cashReady=()=>true;
   assert.doesNotMatch(render([item]),/data-petty-open/);
+  assert.match(T.details(item),/غير متاح لهذا الحساب/);
   site.WorkshopAdmin.canCash=()=>true;
   assert.match(render([item]),/data-petty-open="cash"/);
   assert.match(T.details(item),/data-petty-open="cash"/);
   assert.doesNotMatch(render([cash([],[])]),/data-petty-open/);
   delete site.WorkshopAdmin;
+});
+
+test('Translate the whole SMRF title before removing the reference from the subject',()=>{
+  const item=cash([advance],[row({...lines[0],4:2,9:'مفتاح'})]);
+  item.title=ref+' — مفاتيح';
+  const old=site.WorkshopI18n.t;
+  try {
+    site.WorkshopI18n.language='en';
+    site.WorkshopI18n.t=v=>v===item.title ? ref+' — Keys & spares' : v==='مفتاح' ? 'key' : v;
+    const html=render([item]);
+    assert.match(html,/>Keys &amp; spares<\/span>/);
+    assert.match(html,/>2 keys<\/bdi>/);
+    assert.equal(item.title,ref+' — مفاتيح');
+  } finally {
+    delete site.WorkshopI18n.language;
+    site.WorkshopI18n.t=old;
+  }
 });

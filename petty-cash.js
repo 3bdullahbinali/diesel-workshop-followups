@@ -17,11 +17,11 @@
     `<button type="button" data-cash="${action}" class="${variant}" ${attributes}>${title}</button>`;
   const names = {
     need:['تحديد الاحتياج','Need confirmed'], form:['إعداد نموذج SMRF','SMRF prepared'],
-    store:['موافقة المستودع بالبريد','Store approval by email'], engineer:['موافقة المهندس المسؤول','Engineer approval'],
-    head:['موافقة رئيس القسم','Section head approval'], director:['اعتماد مدير الإدارة','Director approval'],
-    advance:['استلام العهدة النقدية','Cash advance received'], receiptEmail:['إرسال بريد تأكيد استلام العهدة','Advance receipt email sent'],
-    buy:['شراء واستلام','Payment / receipt'], use:['تسجيل استخدام','Record use'],
-    invStore:['توقيع المستودع','Store signature'], invEngineer:['توقيع المهندس','Engineer signature'],
+    store:['موافقة المستودع بالبريد','Warehouse approval by email'], engineer:['موافقة المهندس المسؤول','Responsible engineer approval'],
+    head:['موافقة رئيس القسم','Section head approval'], director:['اعتماد مدير الإدارة','Department director approval'],
+    advance:['استلام العهدة النقدية','Cash advance received'], receiptEmail:['إرسال بريد تأكيد استلام العهدة','Email confirming receipt of the advance'],
+    buy:['شراء واستلام','Payment or receipt'], use:['تسجيل استخدام','Record use'],
+    invStore:['توقيع المستودع','Warehouse signature'], invEngineer:['توقيع المهندس','Engineer signature'],
     invHead:['توقيع رئيس القسم','Section head signature'], invDirector:['توقيع مدير الإدارة','Director signature'],
     stamp:['ختم م. منير أو مسؤول الصرف','Stamp by Eng. Muneer or disbursement officer'],
     refund:['رد المبلغ المتبقي','Return unspent cash'], finalEmail:['إرسال بريد التسوية مع الفواتير','Settlement email sent with invoices'],
@@ -73,7 +73,7 @@
       <div class="pc-nav">${heads}</div>${body}`,success);
   }
   function materials() {
-    const lineFields = [t('المطلوب','Required'),t('المستلم أو المنفذ','Received / done'),t('المستخدم','Used'),t('الرصيد','In stock'),t('المدفوع (د.إ)','Paid (AED)')];
+    const lineFields = [t('المطلوب','Required'),t('المستلم أو المنفذ','Received or completed'),t('المستخدم','Used'),t('الرصيد','In stock'),t('المدفوع (د.إ)','Paid (AED)')];
     const rows = state.lines.map((line,i) => {
       const attrs = `data-index="${i}"`;
       return `<div class="pc-line">
@@ -92,7 +92,7 @@
     const notice = state.canTrade && state.closed
       ? t('تمت التسوية. سجّل فقط استلام المستحق من المواد واستخدام المخزون.','Settled. Only outstanding receipts and stock use can be recorded.')
       : state.canTrade
-      ? t('سجّل المدفوع والكمية لكل بند. عند التركيب أضف حركة استخدام لكل معدّة.','Record the payment and receipt per line. Record each asset use separately.')
+      ? t('سجّل المدفوع والكمية لكل بند. عند التركيب أضف حركة استخدام لكل معدّة.','Record the amount paid and the quantity received for each item. When fitting parts, record usage separately for each asset.')
       : state.closed || state.canUse
         ? t('يمكن متابعة استخدام الكميات المتبقية بعد التسوية متى كانت متاحة.','Remaining stock can still be issued after settlement when available.')
         : t('تابع الموافقات واستلام العهدة قبل الشراء.','Check approvals and advance receipt before purchasing.');
@@ -137,7 +137,7 @@
       const line = state.lines.find(l=>String(l.id)===String(row.line));
       const heading = stepName(row.step || (row.advance>0 ? 'advance' : row.used>0 ? 'use' : 'buy'));
       const details = [
-        row.equipment && bdi(row.equipment),row.supplier && bdi(row.supplier),row.invoice && bdi(row.invoice),
+        row.equipment && label(row.equipment),row.supplier && bdi(row.supplier),row.invoice && bdi(row.invoice),
         row.advance>0 && amount(row.advance), row.amount>0 && amount(row.amount),
         row.paid>0 && t('مدفوع ','Paid ')+amount(row.paid),
         row.received>0 && t('استلام أو تنفيذ ','Received / completed ')+bdi(row.received),
@@ -145,14 +145,14 @@
       ].filter(Boolean).join(' · ');
       return `<article><div>${evidenceDate(row)}<small>${bdi(row.ref)}</small></div>
         <div><strong>${heading}${line ? ' · '+label(line.description):''}</strong>
-        <div>${details}</div>${row.note?'<small>'+bdi(row.note)+'</small>':''}</div></article>`;
+        <div>${details}</div>${row.note?'<small>'+label(row.note)+'</small>':''}</div></article>`;
     }).join('') || '<p>'+t('لا توجد حركات.','No entries.')+'</p>';
   }
   function history() {
     const assets = [...new Set(state.movements.map(m=>m.equipment).filter(Boolean))];
     return `<label class="pc-filter">${t('حسب المعدّة أو الجهة','Filter by asset or unit')}
       <select><option value="">${t('كل الحركات','All entries')}</option>
-      ${assets.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('')}</select></label>
+      ${assets.map(a=>`<option value="${esc(a)}">${esc(I?.t(a) || a)}</option>`).join('')}</select></label>
       <div class="pc-history">${ledgerRows()}</div>`;
   }
 

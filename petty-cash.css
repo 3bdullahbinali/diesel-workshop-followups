@@ -173,4 +173,6 @@
 button.pc-launch{display:block;max-width:100%;margin-block:.4rem .1rem;padding:.32rem .62rem;border:1px solid #e3a067;background:#fff3e5;color:#823805;font-size:.84rem;font-weight:600;border-radius:.5rem;white-space:normal;line-height:1.55}
 button.pc-launch:hover,button.pc-launch:focus-visible{background:#ffe1bf;border-color:#b45715}
 .pc-wait{display:block;color:#88400b;font-size:.8rem;white-space:normal}
+body:not([data-admin-ready="true"]) .pc-signin{display:none}
+button.pc-signin{display:block;background:transparent;color:var(--green-deep);font:inherit;text-decoration:underline;padding:.45rem 0}
 html:has(.pc-modal[open]) { overflow:hidden } html:has(.pc-modal[open]) body { overflow-x:clip;max-width:100vw }

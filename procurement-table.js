@@ -82,9 +82,16 @@
     return list.length ? list.map(order=>`<span class="pr-grid-order">${content(order)}</span>`).join('') : missing;
   }
   function cashButton(item) {
-    if(!cash(item.procurement) || !window.WorkshopAdmin?.canEdit?.() || !materials.summary(item).lines.length) return '';
-    if(!window.WorkshopAdmin.canCash?.()) return window.WorkshopAdmin.cashReady?.() ? '' :
-      '<small class="pc-wait">تسجيل الحركات بانتظار تحديث خدمة الحفظ.</small>';
+    if(!cash(item.procurement)) return '';
+    const m=materials.summary(item);
+    if(!m.lines.length) return !m.ref || m.unavailable ? '' :
+      '<small class="pc-wait">تسجيل الحركات بانتظار ربط بنود الطلب.</small>';
+    const admin=window.WorkshopAdmin;
+    if(!admin?.canEdit?.()) return '<small class="pc-wait">سجّل الدخول بحساب مخوّل لعرض حركات النثريات والموافقات.</small>'+
+      '<button type="button" class="pc-signin" aria-haspopup="dialog" aria-controls="admin-login">تسجيل الدخول</button>';
+    if(!admin.canCash?.()) return admin.cashReady?.()
+      ? '<small class="pc-wait">تسجيل النثريات غير متاح لهذا الحساب.</small>'
+      : '<small class="pc-wait">تسجيل الحركات بانتظار تحديث خدمة الحفظ.</small>';
     return '<button class="pc-launch" type="button" aria-haspopup="dialog" data-petty-open="'+escape(item.id)+'">حركات النثريات والموافقات</button>';
   }
   function lineList(m) {
@@ -93,7 +100,11 @@
       ? '<small class="pr-detail-count"><span>تفاصيل متاحة</span> '+m.lines.length+' <span>من</span> '+m.count+'</small>' : '';
     return detailCount+'<ul class="pr-material-lines">'+m.lines.map(l=>{
       const name = [l.description, l.code, l.equipment].filter(Boolean).map(bdi).join(' · ') || bdi(l.id);
-      const qty = l.required==null ? '' : bdi(quantity(l.required)+' '+l.unit);
+      const translated = i18n?.t?.(l.unit) || l.unit;
+      const unit = i18n?.language!=='en' ? translated :
+        l.required===1 ? (translated==='pcs' ? 'pc' : translated) :
+          ['key','service','set','pair','pump','hose'].includes(translated) ? translated+'s' : translated;
+      const qty = l.required==null ? '' : bdi(quantity(l.required)+' '+unit);
       const receipt = l.received==null ? '' : ' · <span>المستلم أو المنفّذ</span> '+bdi(quantity(l.received));
       const used = l.used==null ? '' : ' · <span>المستخدم</span> '+bdi(quantity(l.used));
       const payment=l.paid==null?'':' · <span>المدفوع للبند (د.إ)</span> '+bdi(money(l.paid));
@@ -134,8 +145,10 @@
     if(!isCash) for(const key of activeOrderStages(meta)){
       if(key!==meta.stage) stages.push(badge(key,model.stageLabels[key]));
     }
-    const title = isCash && m.ref && item.title?.startsWith(m.ref)
-      ? item.title.slice(m.ref.length).replace(/^[\s–—-]+/,'') || item.title : item.title;
+    // The translation key is the full title, including the SMRF number and year.
+    const subject = isCash ? i18n?.t?.(item.title) || item.title : item.title;
+    const title = isCash && m.ref && subject?.startsWith(m.ref)
+      ? subject.slice(m.ref.length).replace(/^[\s–—-]+/,'') || subject : subject;
     const supplier=isCash ? (m.suppliers||[]).map(bdi).join(' · ') || missing :
       orderCell(list,o=>tip(o.supplier||'',bdi(o.supplier)));
     const cashState=`<td class="pr-grid-settlement"${onlyCash?'':' colspan="3"'}>${onlyCash?'':'<small>حالة التسوية</small>'}${bdi(m.settlement)}${!onlyCash&&m.suppliers?.length?`<small>${supplier}</small>`:''}</td>`;
