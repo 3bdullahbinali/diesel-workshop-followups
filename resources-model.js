@@ -33,6 +33,57 @@
   const sheetRows=(response,headers,required,tab)=>R.sheetRows(response,headers,required,tab);
   const dataKinds=R.dataKinds;
 
+  // Optional SAP fields after A:V, in any order. Only use explicitly named
+  // columns. A local category, an OEM number or a shared prefix proves no mapping.
+  const sapColumns=[
+    ['Material Group','Matl Group','Material Groups','مجموعة المواد','كود مجموعة المواد',
+      'Material Group (المجموعة الفرعية)','Material Groups (المجموعة الفرعية للصنف)'],
+    ['Budget No.','Budget No','Budget Code','بند الموازنة','رقم بند الموازنة','Budget No. (بند الموازنة)'],
+    ['Material Type','نوع المادة'],
+    ['Valuation Class','فئة التقييم']
+  ];
+  const catalogWidth=catalogHeaders.length+sapColumns.length;
+  function sapSlots(cols){
+    const key=value=>text(value).toLowerCase().replace(/\s+/g,' ').replace(/\s*\(\s*/g,'(').replace(/\s*\)/g,')');
+    const names=cols.slice(0,catalogWidth).map(col=>key(col?.label));
+    return sapColumns.map(aliases=>{
+      const found=names.flatMap((name,i)=>i>=catalogHeaders.length && aliases.some(a=>key(a)===name)?[i]:[]);
+      return found.length===1?found[0]:-1;
+    });
+  }
+  // Probe headers only. Never request unnamed or unrelated extra columns.
+  function catalogQuery(response){
+    const cols=response?.table?.cols;
+    if(response?.status!=='ok'||!Array.isArray(cols)||
+       catalogHeaders.some((name,i)=>text(cols[i]?.label)!==name))return null;
+    const extra=sapSlots(cols).filter(i=>i>=0);
+    if(!extra.length)return null;
+    const indexes=catalogHeaders.map((_,i)=>i).concat(extra);
+    return 'select '+indexes.map(i=>R.columnLetter(i+1)).join(',');
+  }
+  function catalogRows(response){
+    const table=response?.table;
+    if(!Array.isArray(table?.rows)||!Array.isArray(table?.cols))
+      return sheetRows(response,catalogHeaders,14,catalogSheetName);
+    const slots=sapSlots(table.cols);
+    const codeCell=cell=>{
+      // Retain leading zeroes displayed by the sheet, never grouping separators.
+      const fmt=text(cell?.f);
+      return typeof cell?.v==='number' && /^0\d+$/.test(fmt) && Number(fmt)===cell.v ? {v:fmt} : cell;
+    };
+    const rows=table.rows.map(row=>{
+      const c=Array.from({length:catalogHeaders.length},(_,i)=>i===13?codeCell(row.c?.[i]):row.c?.[i]);
+      for(const slot of slots)c.push(slot<0?null:codeCell(row.c?.[slot]));
+      return {c};
+    });
+    // The shared reader validates the original columns, including short legacy sheets.
+    const width=Math.min(table.cols.length,catalogHeaders.length);
+    if(width<catalogHeaders.length)return sheetRows({...response,table:{cols:table.cols,rows}},catalogHeaders,14,catalogSheetName);
+    const extra=sapColumns.map(([label])=>label);
+    const cols=table.cols.slice(0,width).concat(extra.map(label=>({label})));
+    return sheetRows({...response,table:{cols,rows}},catalogHeaders.concat(extra),14,catalogSheetName);
+  }
+
   function catalogEntries(rows){
     const seen=new Set();
     return rows.map(row=>{
@@ -55,6 +106,10 @@
         tracking:optionalEnum(row[10],tracking,'طريقة التتبع في '+where),
         stockState:optionalEnum(row[12],stockStates,'حالة الجرد في '+where),
         sapCode:text(row[13])||null,
+        materialGroup:text(row[22])||null,
+        budgetCode:text(row[23])||null,
+        materialType:text(row[24])||null,
+        valuationClass:text(row[25])||null,
         reference:text(row[14])||null,
         family:text(row[15])||null,
         notes:text(row[21])||null
@@ -234,7 +289,7 @@
   root.WorkshopResourcesModel={
     groups,units,tracking,stockStates,needKinds,needStates,
     catalogSheetName,catalogHeaders,stockSheetName,stockHeaders,needSheetName,needHeaders,
-    catalogEntries,stockEntries,needEntries,sheetRows,
+    catalogEntries,catalogRows,catalogWidth,catalogQuery,stockEntries,needEntries,sheetRows,
     summary,needGroups,remaining,filters,filterLabels,coordsOf,mapPoints
   };
 })(globalThis);

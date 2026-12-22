@@ -9,21 +9,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="icon" href="./favicon.svg?v=2026-12-22-0407" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=2026-12-22-0407">
-<link rel="stylesheet" href="./motion.css?v=2026-12-22-0407">
-<link rel="stylesheet" href="./admin.css?v=2026-12-22-0407">
-<link rel="stylesheet" href="./readiness.css?v=2026-12-22-0407">
-<link rel="stylesheet" href="./resources.css?v=2026-12-22-0407">
-<link rel="stylesheet" href="./readiness-display.css?v=2026-12-22-0407">
-<script src="./translations-en.js?v=2026-12-22-0407" defer></script>
-<script src="./i18n.js?v=2026-12-22-0407" defer></script>
-<script src="./sheets.js?v=2026-12-22-0407" defer></script>
-<script src="./readiness-model.js?v=2026-12-22-0407" defer></script>
-<script src="./resources-model.js?v=2026-12-22-0407" defer></script>
-<script src="./resources.js?v=2026-12-22-0407" defer></script>
-<script src="./display-engine.js?v=2026-12-22-0407" defer></script>
-<script src="./resources-display.js?v=2026-12-22-0407" defer></script>
+<link rel="icon" href="./favicon.svg?v=2026-12-22-0409" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css?v=2026-12-22-0409">
+<link rel="stylesheet" href="./motion.css?v=2026-12-22-0409">
+<link rel="stylesheet" href="./admin.css?v=2026-12-22-0409">
+<link rel="stylesheet" href="./readiness.css?v=2026-12-22-0409">
+<link rel="stylesheet" href="./resources.css?v=2026-12-22-0409">
+<link rel="stylesheet" href="./readiness-display.css?v=2026-12-22-0409">
+<script src="./translations-en.js?v=2026-12-22-0409" defer></script>
+<script src="./resources-en.js?v=2026-12-22-0409" defer></script>
+<script src="./i18n.js?v=2026-12-22-0409" defer></script>
+<script src="./sheets.js?v=2026-12-22-0409" defer></script>
+<script src="./readiness-model.js?v=2026-12-22-0409" defer></script>
+<script src="./resources-model.js?v=2026-12-22-0409" defer></script>
+<script src="./resources.js?v=2026-12-22-0409" defer></script>
+<script src="./display-engine.js?v=2026-12-22-0409" defer></script>
+<script src="./resources-display.js?v=2026-12-22-0409" defer></script>
 </head>
 <body data-page="resources">
   <div class="ambient-background" aria-hidden="true"><div class="ambient-art"></div></div>
@@ -44,6 +45,57 @@
         <button class="refresh-button" id="rx-refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg><span>تحديث العرض</span></button>
       </div>
     </section>
+    <details class="rx-guide" id="inventory-flow">
+      <summary>
+        <svg class="rx-route" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg>
+        <strong>آلية إدارة المخزون وتصنيف SAP</strong>
+        <span class="rx-intro">من الشراء إلى الصرف ومراجعة النواقص</span>
+        <svg class="rx-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="rx-guide-body">
+        <section aria-labelledby="rx-flow-title">
+          <h3 id="rx-flow-title">دورة المخزون</h3>
+          <div class="rx-flow">
+            <div class="rx-pair">
+              <div><b>طلبات الشراء وأوامر التوريد</b><small dir="ltr">PR / LPO</small></div>
+              <div><b>النثريات</b><small dir="ltr">SMRF</small></div>
+            </div>
+            <svg class="rx-joint" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 600 24"><path d="M150 0v10h300V0M300 10v13m-5-5 5 5 5-5"/></svg>
+            <div class="rx-core"><b>الاستلام والفحص</b><small>طابق الصنف وسجّل الكمية المستلمة فعلياً ومرجعها.</small></div>
+            <svg class="rx-joint" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 0v23m-5-5 5 5 5-5"/></svg>
+            <div class="rx-core rx-stock"><b>المخزون المتاح</b><small>اطرح المحجوز من الرصيد الصالح بعد الجرد.</small></div>
+            <svg class="rx-joint" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 600 24"><path d="M300 0v23M100 23V10h400v13M95 18l5 5 5-5M295 18l5 5 5-5M495 18l5 5 5-5"/></svg>
+            <div class="rx-branches">
+              <div><b>صرف للصيانة</b><small>رقم المعدة وأمر العمل</small></div>
+              <div><b>تسليم للقطاعات</b><small>الموقع والمستلم والكمية</small></div>
+              <div><b>عهد الموظفين</b><small>المستلم وموعد الإرجاع</small></div>
+            </div>
+            <svg class="rx-joint" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 600 24"><path d="M100 0v10h400V0M300 0v23m-5-5 5 5 5-5"/></svg>
+            <div class="rx-core rx-review"><b>مراجعة الاستهلاك والنواقص</b><small>قارن المتاح والحد الأدنى بالاحتياج، وراجع الكميات قيد التوريد.</small></div>
+            <svg class="rx-joint" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 0v23m-5-5 5 5 5-5"/></svg>
+            <div class="rx-restock">إذا بقي عجز، اقترح طلب شراء بالكمية الناقصة.</div>
+          </div>
+          <p class="rx-return"><b>عند الإرجاع</b> <span>سجّل الكمية المرتجعة وأعد الصالح إلى المتاح بعد الفحص. أبقِ العهدة مفتوحة للكمية المتبقية.</span></p>
+        </section>
+        <section class="rx-sap" aria-labelledby="rx-sap-title">
+          <h3 id="rx-sap-title">كيف نراجع تصنيف الصنف في SAP؟</h3>
+          <ol>
+            <li><b>بند الموازنة</b><span lang="en" dir="ltr">Budget No.</span>
+              <p>تحقّق من البند المالي المعتمد لمجموعة المواد. قد تشترك عدة مجموعات في البند نفسه.</p></li>
+            <li><b>مجموعة المواد</b><span lang="en" dir="ltr">Material Group</span>
+              <p>طابق وصف المجموعة مع نوع المعدة. قد تحمل المضخة والضاغط اسم الشركة نفسه.</p></li>
+            <li><b>كود الصنف في SAP</b><span lang="en" dir="ltr">Item Code</span>
+              <p>ابحث عن الكود المسجّل وطابق الوصف والوحدة ورقم قطعة المصنّع قبل طلب كود جديد.</p></li>
+          </ol>
+          <div class="rx-checks">
+            <b>قبل اعتماد الصنف</b>
+            <p>راجع نوع المادة (Material Type) وفئة التقييم (Valuation Class) في السجل المعتمد.</p>
+            <p>سجّل رقم قطعة المصنّع (P/N) منفصلاً عن كود SAP. إذا تكرر الرقم بوصف مختلف، راجع المطابقة الفنية أولاً.</p>
+          </div>
+        </section>
+      </div>
+      <p class="rx-guidance">هذا المخطط للتذكير بخطوات العمل. لا يسجّل حركات مخزون ولا يرحّل بيانات إلى SAP.</p>
+    </details>
     <section id="resources-panel" aria-label="موارد الورشة">
       <div class="records-section rd-shell">
         <p class="purchase-note" id="rx-note">جارٍ قراءة سجل الموارد…</p>
@@ -59,13 +111,17 @@
           <section class="rd-card" aria-labelledby="rx-item-title">
             <div class="rx-item-head"><div><span id="rx-item-code" dir="ltr"></span><h4 id="rx-item-title"></h4></div><span class="rd-state" id="rx-item-group"></span></div>
             <dl class="rd-facts" id="rx-item-facts"></dl>
+            <section id="rx-sap-panel" aria-labelledby="rx-sap-label" hidden>
+              <h5 id="rx-sap-label">تصنيف SAP في دليل الأصناف</h5>
+              <dl class="rd-facts" id="rx-sap-facts"></dl>
+            </section>
           </section>
         </div>
         <div class="rd-tools">
           <div class="group-filters" id="rx-groups" role="group" aria-label="مجموعة الصنف"></div>
         </div>
         <div class="compact-tools">
-          <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="rx-search" type="search" autocomplete="off" placeholder="ابحث بالكود أو الاسم أو رقم القطعة أو الشركة" aria-label="البحث في الأصناف"></label>
+          <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="rx-search" type="search" autocomplete="off" placeholder="الصنف، رقم القطعة، كود SAP، المجموعة أو الموازنة" aria-label="البحث في الأصناف وتصنيف SAP"></label>
           <button type="button" class="link-button" id="rx-clear" hidden>مسح التصفية</button>
         </div>
         <p class="rx-shown" id="rx-count"></p>
@@ -105,4 +161,3 @@
   <noscript class="noscript">تحتاج هذه الصفحة إلى JavaScript لقراءة السجل من Google Sheets.</noscript>
 </body>
 </html>
-

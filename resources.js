@@ -15,6 +15,13 @@
   const number=new Intl.NumberFormat('en-AE',{maximumFractionDigits:2});
   const missing='<span class="rd-missing">لم يُدخل</span>';
   const perPage=18;
+  function openGuide(){
+    const guide=$('inventory-flow');
+    if(location.hash!=='#inventory-flow'||!guide)return;
+    guide.open=true;
+  }
+  openGuide();
+  window.addEventListener('hashchange',openGuide);
 
   let data=null,loading=false,loaded=false,config=null;
   let group='all',query='',offset=0,selected=null;
@@ -26,7 +33,8 @@
     const list=(data?.catalog||[]).filter(M.filters[group]);
     if(!query)return list;
     const needle=normal(query);
-    return list.filter(item=>normal([item.code,item.sapCode,item.name,item.spec,item.partNumber,item.maker,item.family].join(' ')).includes(needle));
+    return list.filter(item=>normal([item.code,item.sapCode,item.name,item.spec,item.partNumber,item.maker,item.family,
+      item.materialGroup,item.budgetCode,item.materialType,item.valuationClass].join(' ')).includes(needle));
   }
 
   function renderSummary(){
@@ -52,8 +60,15 @@
   }
 
   function renderDetail(){
-    const item=(data.catalog||[]).find(x=>x.code===selected)||items()[0]||(data.catalog||[])[0];
-    if(!item){$('rx-item-title').textContent='—';$('rx-item-facts').innerHTML='';return;}
+    const visible=items();
+    const item=visible.find(x=>x.code===selected)||visible[0];
+    $('rx-sap-panel').hidden=!item;
+    if(!item){
+      selected=null;
+      $('rx-item-title').textContent='—';
+      for(const id of ['rx-item-code','rx-item-group','rx-item-facts','rx-sap-facts'])$(id).replaceChildren();
+      return;
+    }
     selected=item.code;
     $('rx-item-title').textContent=item.name||item.code;
     $('rx-item-code').textContent=item.code;
@@ -68,14 +83,21 @@
       fact('الصالح للاستخدام',counted.length?qty(counted.reduce((n,r)=>n+(r.serviceable||0),0)):missing),
       fact('الوحدة',value(item.unit?M.units[item.unit]:null)),
       fact('طريقة التتبع',value(item.tracking?M.tracking[item.tracking]:null)),
-      fact('رقم القطعة',value(item.partNumber)),
+      fact('رقم قطعة المصنّع (P/N)',value(item.partNumber)),
       fact('الشركة',value(item.maker)),
-      fact('كود SAP',value(item.sapCode)),
       fact('عائلة المعدة',value(item.family)),
       item.size!=null?fact('القطر',escape(item.size+' بوصة')):'',
       rows.length?fact('أسطر الجرد',escape(String(rows.length))+(rows[0].priorBalance!=null?' · رصيد تاريخي '+number.format(rows.reduce((n,r)=>n+(r.priorBalance||0),0)):'')):fact('أسطر الجرد','<span class="rd-warn">لا سطر جرد لهذا الصنف</span>'),
       item.spec&&item.spec!==item.name?fact('المواصفة',escape(item.spec)):''
     ].join('');
+    const sap=[
+      ['مجموعة المواد',item.materialGroup],['بند الموازنة',item.budgetCode],
+      ['نوع المادة',item.materialType],['فئة التقييم',item.valuationClass]
+    ];
+    $('rx-sap-facts').innerHTML=fact('كود الصنف في SAP',value(item.sapCode))+
+      (sap.some(([,v])=>v)
+        ?sap.map(([label,v])=>fact(label,value(v))).join('')
+        :'<div class="rx-unmapped"><dt class="sr-only">تصنيف SAP</dt><dd>لم تُسجّل بيانات المجموعة والموازنة في دليل الأصناف.</dd></div>');
   }
 
   function renderFilters(){
@@ -121,6 +143,10 @@
   }
 
   function failure(message){
+    data=null;
+    $('rx-sap-panel').hidden=true;
+    for(const id of ['rx-item-code','rx-item-title','rx-item-group','rx-item-facts','rx-sap-facts','rx-needs','rx-sectors','rx-count','rx-groups','rx-source'])$(id).replaceChildren();
+    $('rx-pager').hidden=true;
     $('rx-lede').textContent='تعذّرت القراءة.';
     $('rx-summary').innerHTML='';$('rx-items').innerHTML='';
     $('rx-note').textContent=message;$('rx-note').classList.add('rd-error');
@@ -140,10 +166,23 @@
       const id=config.readinessSpreadsheetId;
       if(!id)throw new Error('لم يُسجَّل معرّف ملف الجاهزية في إعداد الربط.');
       const R=window.WorkshopReadinessModel;
-      const tab=(name,headers,required,parse,rows)=>{
-        const last=R.columnLetter(headers.length);
-        const at=start=>S.query(id,name,'A'+start+':'+last+(rows+start-1),12000)
-          .then(response=>parse(M.sheetRows(response,headers,required,name)));
+      const tab=async(name,headers,required,parse,rows)=>{
+        const catalog=name===M.catalogSheetName;
+        const end=R.columnLetter(headers.length);
+        const at=async start=>{
+          if(catalog){
+            const limit=R.columnLetter(M.catalogWidth);
+            const query=await S.query(id,name,'A'+start+':'+limit+start,4000)
+              .then(M.catalogQuery).catch(()=>null);
+            if(query){
+              const projected=await S.query(id,name,'A'+start+':'+limit+(rows+start-1),12000,query)
+                .catch(()=>null);
+              if(projected?.status==='ok')return parse(M.catalogRows(projected));
+            }
+          }
+          const response=await S.query(id,name,'A'+start+':'+end+(rows+start-1),12000);
+          return parse(catalog?M.catalogRows(response):M.sheetRows(response,headers,required,name));
+        };
         return at(1).catch(first=>at(2).catch(()=>{throw first;}));
       };
       const soft=promise=>promise.catch(()=>[]);
@@ -175,7 +214,10 @@
     else if(button.id==='rx-prev'){offset=Math.max(0,offset-perPage);renderList();}
     else if(button.id==='rx-clear'){group='all';query='';offset=0;$('rx-search').value='';render();}
   });
-  $('rx-search').addEventListener('input',event=>{query=event.target.value;offset=0;renderList();});
+  $('rx-search').addEventListener('input',event=>{
+    query=event.target.value;offset=0;
+    if(data){renderDetail();renderList();}
+  });
 
   window.WorkshopResources={refresh(){loaded=false;return read();},get data(){return data;}};
   read();
