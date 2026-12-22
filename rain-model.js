@@ -16,7 +16,17 @@
     if(s.startsWith('ACT'))s=s.replace(/#20\d\d$/,'');
     return s.replace(/\d+/g,n=>String(Number(n))).replace(/[^A-Z0-9]/g,'');
   }
-  function identity(value){const n=normalize(value);return /[A-Z]/.test(n)&&n.length>=4||/^\d{6,}$/.test(n)?n:'';}
+  function identity(value){
+    const raw=text(value).toUpperCase().replace(/^SMDD[.\s-]*/,'');
+    if(/^20\d{2}\s*#\s*\d+$/.test(raw))return 'YEAR:'+raw.replace(/\s/g,'').replace(/#0+(?=\d)/,'#');
+    if(/^[\d\s-]+$/.test(raw)&&raw.replace(/\D/g,'').length>=6)return raw.replace(/\D/g,'');
+    const n=normalize(value);return /[A-Z]/.test(n)&&n.length>=4?n:'';
+  }
+  function matches(record,query){
+    if(!query)return true;
+    // Linked pumps/jobs intentionally contain back-references. Search only scalar fields.
+    return Object.values(record).filter(v=>typeof v==='string'||typeof v==='number').join(' ').toLowerCase().includes(query.toLowerCase());
+  }
   function date(value){
     if(value==null||value==='')return '';
     if(typeof value==='number')return new Date(Date.UTC(1899,11,30)+value*86400000).toISOString().slice(0,10);
@@ -63,8 +73,8 @@
       const j=p.jobs[0];p.latestJob=j;
       // A newer workshop record invalidates an older site claim until a dated handover or later field check.
       p.workshopBlocks=!!(j&&(!p.date||(j.date||j.start)>=p.date)&&!(j.handover==='تم التسليم'&&j.delivery&&(!j.start||j.delivery>=j.start)));
-      p.onsite=active(p)&&p.deployment==='بالموقع'&&!!p.key&&!p.conflicts.length&&!p.workshopBlocks;
-      p.ready=p.onsite&&ready(p.condition);
+      p.onsite=active(p)&&p.deployment==='بالموقع'&&!!p.date&&!!p.key&&!p.conflicts.length&&!p.workshopBlocks;
+      p.ready=p.onsite&&ready(p.condition)&&!(j&&(j.date||j.start)>=p.date&&!ready(j.condition));
       if(!active(p))continue;
       if(!p.key)p.issues.push('استكمال رقم المضخة');
       if(p.conflicts.length)p.issues.push('حسم تكرار المضخة وموقعها');
@@ -102,6 +112,6 @@
     actions.sort((a,b)=>a.priority-b.priority||a.date.localeCompare(b.date));
     return {field,jobs,summary,actions,today};
   }
-  root.RainModel={sheetId,specs,sectors,sizes,needKeys,normalize,identity,date,day,rows,parse,editUrl,age,build};
+  root.RainModel={sheetId,specs,sectors,sizes,needKeys,normalize,identity,matches,date,day,rows,parse,editUrl,age,build};
   if(typeof module!=='undefined')module.exports=root.RainModel;
 })(globalThis);

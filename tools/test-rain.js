@@ -25,3 +25,9 @@ const response={status:'ok',table:{cols:spec.headers.map(label=>({label})),rows:
 assert.deepEqual(M.parse('field',response).map(x=>x.row),[2,4]);assert.ok(M.editUrl('field',4).endsWith('range=A4:R4'));
 response.table.cols[0].label='changed';assert.throws(()=>M.parse('field',response));
 console.log('Rain dashboard: identity, duplicate resolution, size gaps, unknown requirements, workshop precedence, delivery, dates and row links passed.');
+
+assert.equal(M.identity('SMDD.2024 # 01'),M.identity('2024#1'));
+assert.equal(M.identity('390-1078-004'),M.identity('3901078004'));
+m=build([pump('P1','SY6-67')],[job()]);assert.equal(M.matches(m.field[0],'SY6'),true);assert.equal(M.matches(m.jobs[0],'notpresent'),false);
+m=build([pump('P1','SY6-1','SEC-1',{date:''})]);assert.equal(m.summary[0].onsite,0);assert.equal(m.summary[0].ready,0);
+console.log('Search with bidirectional links, year/serial IDs and undated reports passed.');
