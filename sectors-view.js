@@ -138,16 +138,18 @@
     return html+source([sheet(65027001,t('فتح سجل المضخات للتحديث','Open pump register'))]);
   }
   function inventoryResults(){
-    const rental=section==='rental', finder=window.WorkshopPumpFinder, key=window.WorkshopPumpFinderModel?.key||((v)=>String(v??'').toLowerCase().replace(/[\s/-]+/g,''));
+    const rental=section==='rental', finder=window.WorkshopPumpFinder, model=window.WorkshopPumpFinderModel, key=model?.key||((v)=>String(v??'').toLowerCase().replace(/[\s/-]+/g,''));
     const needle=key(query);
     const matches=data.fleet.filter(u=>u.owner===(rental?'إيجار':'مملوكة')&&[u.id,u.asset,u.serial,u.make,u.legacy,...(finder?.lookup(u.id)?.aliases||[])].some(v=>key(v).includes(needle)));
     const cols=[t('المرجع','Reference'),t('رقم المضخة / السيريال','Pump number / serial'),t('المقاس','Size'),t('الشركة أو الطراز','Make or model'),...(rental?[t('استلام الورشة','Workshop receipt')]:[]),t('الحالة حسب الإفادة','Reported condition'),t('التخصيص','Assignment'),t('آخر موقع وارد','Last reported location'),t('تاريخ الإفادة ومرجعها','Report date and source'),t('عهدة القطاع المؤكّدة','Confirmed sector custody')];
     const body=matches.slice(0,limit).map(u=>{
-      const resolved=finder?.lookup(u.id),o=resolved?resolved.latest:{state:u.state,assignment:u.assignment,location:u.location,date:u.reportDate||u.verified,source:u.source,confidence:u.confidence};
+      const resolved=finder?.lookup(u.id),o=resolved?resolved.latest:{state:u.state,assignment:u.assignment,location:u.location,map:u.map,date:u.reportDate||u.verified,source:u.source,confidence:u.confidence};
       const tr=finder?.translate||((s)=>s),issues=resolved?.warnings||[];
       const location=issues.includes('location-conflict')?t('موقع غير محسوم','Location unresolved'):o?.location||missing();
+      const point=model?.mapDetails(o,issues),coordinateText=point?.coordinates?'<bdi dir="ltr">'+esc(point.coordinates.text)+'</bdi>':esc(point?.status==='conflict'?t('غير محسومة','Unresolved'):point?.url?t('رابط خريطة فقط','Map link only'):t('لم ترد','Not reported'));
+      const locationCell=esc(location)+'<br><small class="sector-coordinates">'+t('الإحداثيات: ','Coordinates: ')+coordinateText+'</small>'+(point?.url?'<br><a href="'+esc(point.url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح الخريطة ↗','Open map ↗')+'</a>':'');
       const report='<span>'+esc(o?.reportDate||o?.date||t('تاريخ غير وارد','Date not reported'))+'</span>'+(o?.handedOver?'<br><small>'+esc(t('تسليم: ','Handover: ')+o.handoverDate)+'</small>':'')+(o?.confidence?'<br><small>'+esc(tr(o.confidence))+'</small>':'')+(o?.source?'<br><small>'+esc(o.source)+'</small>':'')+(issues.length?'<br><small class="sector-report-warning">'+esc(t('توجد ملاحظات تحتاج مراجعة','Reports need review'))+'</small>':'');
-      return ['<button type="button" data-pump-search="'+esc(u.id)+'">'+esc(u.id)+'</button>',esc([u.asset,u.serial].filter(Boolean).join(' / ')),esc(sizeName(u.size)),esc(u.make)||'—',...(rental?[esc(u.received||missing())]:[]),esc(tr(o?.state)||missing()),esc(tr(o?.assignment)||missing()),esc(location),report,data.receipts.has(u.id)?esc(sectorName(data.receipts.get(u.id).sector)):esc(pending())];
+      return ['<button type="button" data-pump-search="'+esc(u.id)+'">'+esc(u.id)+'</button>',esc([u.asset,u.serial].filter(Boolean).join(' / ')),esc(sizeName(u.size)),esc(u.make)||'—',...(rental?[esc(u.received||missing())]:[]),esc(tr(o?.state)||missing()),esc(tr(o?.assignment)||missing()),locationCell,report,data.receipts.has(u.id)?esc(sectorName(data.receipts.get(u.id).sector)):esc(pending())];
     });
     document.getElementById('sector-results').innerHTML='<span class="rd-hint">'+t('عدد النتائج','Results')+' '+matches.length+'</span>'+(body.length?table(cols,body):note(t('لا توجد نتائج مطابقة.','No matching pumps.')))+(matches.length>limit?'<button class="sector-more" type="button" data-more>'+t('عرض المزيد','Show more')+'</button>':'');
   }

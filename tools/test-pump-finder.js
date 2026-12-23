@@ -124,6 +124,41 @@ assert.equal(records.length,1);assert.equal(records[0].size,'');
 assert.equal(M.safeUrl('javascript:alert(1)'),'');
 assert.equal(M.safeUrl('https://www.google.com/maps?q=1,2'),'https://www.google.com/maps?q=1,2');
 
+// Display only explicit Google Maps point coordinates, retaining source precision.
+assert.deepEqual(M.coordinates('https://www.google.com/maps?q=25.306454,55.449928'),{latitude:25.306454,longitude:55.449928,text:'25.306454, 55.449928'});
+assert.equal(M.coordinates('https://maps.google.com/?q=25.3200000%2C55.4293333').text,'25.3200000, 55.4293333');
+assert.equal(M.coordinates('https://www.google.com/maps/search/?api=1&query=-25.306454%2C%20-55.449928').text,'-25.306454, -55.449928');
+assert.equal(M.coordinates('https://www.google.com/maps/dir/?api=1&origin=1,2&destination=25.30,55.40').text,'25.30, 55.40');
+assert.equal(M.coordinates('https://www.google.com/maps/place/Point/@1,2,12z/data=!4m6!3m5!8m2!3d25.30!4d55.40!16sX').text,'25.30, 55.40');
+assert.equal(M.coordinates('https://www.google.com/maps?data=%213d25.30%214d55.40').text,'25.30, 55.40');
+assert.equal(M.coordinates('https://www.google.com/maps?q=90,-180').text,'90, -180');
+assert.equal(M.coordinates('https://www.google.com/maps?q=0,0').text,'0, 0');
+for(const url of [
+  '', '25.306454,55.449928', 'javascript:alert(1)',
+  'https://www.google.com/maps?q=91,55', 'https://www.google.com/maps?q=25,-181',
+  'https://www.google.com/maps?q=NaN,55', 'https://www.google.com/maps?q=25,Infinity',
+  'https://www.google.com/maps?q=2.5e1,55', 'https://www.google.com/maps?q=25,55,12',
+  'https://www.google.com/maps?q=Site+25,55', 'https://www.google.com/maps/@25.3,55.4,15z',
+  'https://www.google.com/maps?ll=25.3,55.4', 'https://www.google.com/maps?center=25.3,55.4',
+  'https://www.google.com/maps/dir/?origin=25.3,55.4',
+  'https://maps.app.goo.gl/example', 'https://maps.app.goo.gl/example?q=25.3,55.4',
+  'https://example.com/maps?q=25.3,55.4', 'https://www.google.com.evil.example/maps?q=25.3,55.4',
+  'https://www.google.com/search?q=25.3,55.4', 'https://user@example.com/maps?q=25.3,55.4',
+  'https://www.google.com/maps?q=https://example.com/!3d25.3!4d55.4',
+  'https://www.google.com/maps?q=25.3,55.4&q=25.4,55.5',
+  'https://www.google.com/maps/place/Point/data=!3d25.3!4d55.4!3d25.4!4d55.5',
+  'https://www.google.com/maps?q=25.3,55.4&data=!3d25.4!4d55.5'
+])assert.equal(M.coordinates(url),null,url);
+assert.equal(M.mapDetails({map:'https://maps.app.goo.gl/example'}).status,'link-only');
+assert.equal(M.mapDetails({map:''}).status,'missing');
+assert.equal(M.mapDetails({map:'https://www.google.com/maps?q=25.3,55.4'},['location-conflict']).status,'conflict');
+assert.equal(M.mapDetails({map:'https://www.google.com/maps?q=25.3,55.4'},['location-conflict']).coordinates,null);
+assert.equal(M.mapDetails({map:'https://www.google.com/maps?q=25.3,55.4'},['location-conflict']).url,'');
+u=owned(build([fleet({11:'https://www.google.com/maps?q=25.3,55.4'})],[],[job()]));
+assert.equal(u.latest.kind,'workshop');
+assert.equal(M.mapDetails(u.latest,u.warnings).status,'missing');
+assert.equal(M.mapDetails(u.observations.find(o=>o.kind==='fleet')).status,'coordinates');
+
 // The same component is reachable on all three current pages, after its reader.
 for(const file of ['index.html','readiness.html','rain.html']){
   const html=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
@@ -132,4 +167,4 @@ for(const file of ['index.html','readiness.html','rain.html']){
   assert.ok(html.indexOf('pump-finder-model.js')<html.indexOf('pump-finder.js'),file);
   assert.ok(html.includes('pump-finder.css'),file);
 }
-console.log('Pump finder: identifiers, Arabic digits, 13/17-column compatibility, dated provenance, plans, handover, departures, conflicts and page integration passed.');
+console.log('Pump finder: identifiers, Arabic digits, 13/17-column compatibility, dated provenance, plans, handover, departures, conflicts, explicit coordinates and page integration passed.');

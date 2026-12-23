@@ -29,17 +29,25 @@
   }
   function fact(label,value){return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value||t('لم يرد','Not reported'))+'</dd></div>';}
   function sourceLine(o){return '<div class="pf-source"><strong>'+esc(o.reportDate||o.date||t('تاريخ غير وارد','Date not reported'))+'</strong><span>'+esc(tr(o.confidence||''))+'</span><span>'+esc(o.source||t('السجل المرتبط بالموقع','Connected register'))+'</span></div>';}
+  function coordinateBlock(o,warnings=[],compact=false){
+    const point=M.mapDetails(o,warnings),label=t('الإحداثيات','Coordinates');
+    const missing=point.status==='conflict'?t('غير محسومة بسبب تعارض المواقع.','Unresolved because reported locations conflict.'):point.status==='link-only'?t('رابط خريطة متوفر؛ الإحداثيات الرقمية غير متاحة هنا.','A map link is available; numeric coordinates are not available here.'):t('لم ترد إحداثيات أو رابط خريطة في هذه الإفادة.','This report has no coordinates or map link.');
+    if(!point.coordinates)return '<div class="pf-coordinates pf-coordinate-missing"><span>'+label+'</span><p>'+missing+'</p>'+(compact&&point.url?'<a href="'+esc(point.url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح خريطة الإفادة ↗','Open report map ↗')+'</a>':'')+'</div>';
+    const pair=point.coordinates.text;
+    return '<div class="pf-coordinates"><span>'+label+' <small>'+t('(خط العرض، خط الطول)','(latitude, longitude)')+'</small></span><div><bdi dir="ltr" class="pf-coordinate-value">'+esc(pair)+'</bdi>'+(!compact&&navigator.clipboard?.writeText?'<button type="button" data-pf-copy-coordinates="'+esc(pair)+'" aria-label="'+t('نسخ الإحداثيات','Copy coordinates')+'">'+t('نسخ','Copy')+'</button>':'')+'</div>'+(compact&&point.url?'<a href="'+esc(point.url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح خريطة الإفادة ↗','Open report map ↗')+'</a>':'')+'</div>';
+  }
   function card(u){
     const o=u.latest,location=u.warnings.includes('location-conflict')?t('موقع غير محسوم','Location unresolved'):o?.location||t('لم يرد موقع مؤكد','No confirmed location reported');
-    const url=u.warnings.includes('location-conflict')?'':M.safeUrl(o?.map),edit=editUrl(o||u.plans[0]),deep='./readiness.html?pump='+encodeURIComponent(u.asset||u.id)+'#pump-finder';
+    const url=M.mapDetails(o,u.warnings).url,edit=editUrl(o||u.plans[0]),deep='./readiness.html?pump='+encodeURIComponent(u.asset||u.id)+'#pump-finder';
     let html='<article class="pf-card"><div class="pf-card-heading"><div><h3 dir="auto">'+esc(u.asset||u.id)+'</h3><p>'+esc([u.make,u.size,tr(u.owner)].filter(Boolean).join(' · '))+'</p></div><span class="pf-id" dir="ltr">'+esc(u.id)+'</span></div>';
     html+='<p class="pf-location"><span>'+t('آخر موقع وارد','Last reported location')+'</span><strong>'+esc(location)+'</strong></p>';
+    html+=coordinateBlock(o,u.warnings);
     html+='<dl class="pf-facts">'+fact(t('الحالة حسب الإفادة','Reported condition'),tr(o?.state||''))+fact(t('الجهة / القطاع','Assignment / sector'),tr(o?.assignment||''))+fact(t('تاريخ الإفادة','Report date'),o?.reportDate||o?.date)+fact(t('الرقم التسلسلي','Serial number'),u.serial)+(o?.handedOver?fact(t('تاريخ التسليم المسجل','Recorded handover date'),o.handoverDate):'')+'</dl>';
     if(u.warnings.length)html+='<ul class="pf-warnings">'+u.warnings.map(w=>'<li>'+esc(warning(w))+'</li>').join('')+'</ul>';
     if(u.alternatives.length)html+='<p class="pf-notes">'+esc(u.alternatives.join(' / '))+'</p>';
     if(o){html+=sourceLine(o);if(o.notes)html+='<p class="pf-notes">'+esc(o.notes)+'</p>';}
-    if(u.plans.length){const p=u.plans[0];html+='<details class="pf-history"><summary>'+t('التخصيص الوارد — يحتاج تأكيداً','Reported allocation — confirmation pending')+'</summary><p>'+esc([p.location,tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+sourceLine(p)+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</details>';}
-    if(u.observations.length>1)html+='<details class="pf-history"><summary>'+t('الإفادات المرتبطة','Related reports')+' ('+u.observations.length+')</summary>'+u.observations.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div>'+sourceLine(p)+'<p>'+esc([p.location,tr(p.state),tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</div>').join('')+'</details>';
+    if(u.plans.length){const p=u.plans[0];html+='<details class="pf-history"><summary>'+t('التخصيص الوارد — يحتاج تأكيداً','Reported allocation — confirmation pending')+'</summary><p>'+esc([p.location,tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+sourceLine(p)+coordinateBlock(p,[],true)+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</details>';}
+    if(u.observations.length>1)html+='<details class="pf-history"><summary>'+t('الإفادات المرتبطة','Related reports')+' ('+u.observations.length+')</summary>'+u.observations.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div>'+sourceLine(p)+'<p>'+esc([p.location,tr(p.state),tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+coordinateBlock(p,[],true)+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</div>').join('')+'</details>';
     html+='<div class="pf-links">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح الخريطة ↗','Open map ↗')+'</a>':'')+(edit?'<a href="'+esc(edit)+'" target="_blank" rel="noopener noreferrer">'+t('فتح صف المصدر ↗','Open source row ↗')+'</a>':'')+'<a href="'+esc(deep)+'">'+t('رابط المضخة','Pump link')+'</a></div></article>';
     return html;
   }
@@ -75,7 +83,7 @@
   window.WorkshopPumpFinder={refresh:load,lookup:id=>records.find(u=>u.id===id)||null,getRecords:()=>records,setQuery,translate:tr,warning};
   host.addEventListener('input',e=>{if(e.target.id==='pump-finder-query'){query=e.target.value.trim();limit=8;renderResults();}});
   host.addEventListener('submit',e=>{e.preventDefault();query=host.querySelector('input').value.trim();const url=new URL(location.href);if(query)url.searchParams.set('pump',query);else url.searchParams.delete('pump');history.replaceState(null,'',url.pathname+url.search+url.hash);renderResults();if(!lastRead)load();});
-  host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-pf-refresh'))load();else if(b.hasAttribute('data-pf-more')){limit+=8;renderResults();}else if(b.dataset.pfLanguage){language=b.dataset.pfLanguage;render();}});
+  host.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-pf-copy-coordinates')){try{await navigator.clipboard.writeText(b.dataset.pfCopyCoordinates);b.textContent=t('تم النسخ','Copied');b.setAttribute('aria-label',t('تم نسخ الإحداثيات','Coordinates copied'));}catch{b.textContent=t('حدد الأرقام لنسخها','Select the numbers to copy');}}else if(b.hasAttribute('data-pf-refresh'))load();else if(b.hasAttribute('data-pf-more')){limit+=8;renderResults();}else if(b.dataset.pfLanguage){language=b.dataset.pfLanguage;render();}});
   window.addEventListener('workshop-language',()=>{language=window.WorkshopI18n?.language||'ar';render();});
   document.getElementById('rd-refresh')?.addEventListener('click',load);
   document.getElementById('refresh')?.addEventListener('click',load);

@@ -114,7 +114,36 @@
     return records.filter(u=>searchText(u.search).includes(q)||u.aliases.some(a=>searchText(a).includes(q))).map(u=>({u,score:u.aliases.some(a=>searchText(a)===q)?0:searchText(u.asset).startsWith(q)?1:2})).sort((a,b)=>a.score-b.score||a.u.asset.localeCompare(b.u.asset,'en',{numeric:true})).map(x=>x.u);
   }
   const safeUrl=v=>{try{const u=new URL(text(v));return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}};
-  const api={specs,key,searchText,strong,date,parse,fleetEntry,observation,build,search,safeUrl};
+  function coordinates(value){
+    let url;try{url=new URL(text(value));}catch{return null;}
+    if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return null;
+    // Only map URLs with an explicit point qualify. A camera centre (@, ll,
+    // center) or the coordinates of a route origin do not identify the pump.
+    const host=url.hostname.toLowerCase();
+    if(!(host==='maps.google.com'||(['google.com','www.google.com'].includes(host)&&/^\/maps(?:\/|$)/.test(url.pathname))))return null;
+    const number='[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)',pair=new RegExp('^\\s*('+number+')\\s*,\\s*('+number+')\\s*$');
+    const points=[];let invalid=false;
+    function add(a,b){
+      const latitude=Number(a),longitude=Number(b);
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){invalid=true;return;}
+      points.push({latitude,longitude,text:a+', '+b});
+    }
+    for(const param of ['q','query','destination'])for(const raw of url.searchParams.getAll(param)){
+      const m=raw.match(pair);if(m)add(m[1],m[2]);
+    }
+    const data=[...url.pathname.matchAll(/(?:^|\/)data=([^/]+)/g)].map(m=>m[1]).concat(url.searchParams.getAll('data'));
+    let decoded;try{decoded=data.map(s=>decodeURIComponent(s)).join('!');}catch{return null;}
+    const pins=new RegExp('!3d('+number+')!4d('+number+')(?=!|[/?&#]|$)','g');
+    for(const m of decoded.matchAll(pins))add(m[1],m[2]);
+    const distinct=new Map(points.map(p=>[p.latitude+','+p.longitude,p]));
+    return !invalid&&distinct.size===1?[...distinct.values()][0]:null;
+  }
+  function mapDetails(observation,warnings=[]){
+    if(warnings.includes('location-conflict'))return {status:'conflict',url:'',coordinates:null};
+    const url=safeUrl(observation?.map),point=url?coordinates(url):null;
+    return {status:point?'coordinates':url?'link-only':'missing',url,coordinates:point};
+  }
+  const api={specs,key,searchText,strong,date,parse,fleetEntry,observation,build,search,safeUrl,coordinates,mapDetails};
   root.WorkshopPumpFinderModel=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
