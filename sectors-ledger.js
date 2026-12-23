@@ -2,7 +2,7 @@
    from named, verified movements. Workshop receipt of a rental is separate. */
 (function(root){
   'use strict';
-  const fleetHeader=['معرف السجل','الملكية','رقم المضخة','المقاس','الشركة أو الطراز','الرقم التسلسلي','معرف السجل السابق','تاريخ استلام الإيجار','حالة المضخة','جهة التشغيل أو القطاع','الموقع الحالي','رابط الخريطة','تاريخ التحقق'];
+  const fleetHeader=['معرف السجل','الملكية','رقم المضخة','المقاس','الشركة أو الطراز','الرقم التسلسلي','معرف السجل السابق','تاريخ استلام الإيجار','حالة المضخة','جهة التشغيل أو القطاع','الموقع الحالي','رابط الخريطة','تاريخ التحقق','تاريخ آخر إفادة','مرجع آخر إفادة','درجة التأكيد','ملاحظات آخر إفادة'];
   const planHeader=['القطاع','المقاس','المطلوب','صفة الطلب','تاريخ الطلب','الموزّع حسب الورشة','تاريخ التوزيع','الإجمالي المكتوب للقطاع','طرد مطلوب بالمتر','سحب مطلوب بالقطعة','مواقع بأطوال طرد غير محددة','قطع سحب غير محددة المقاس'];
   const movementHeader=['معرف الحركة','تاريخ الحركة','نوع الأصل','معرف الأصل','الكمية','نوع الحركة','من جهة','إلى جهة','من قطاع','إلى قطاع','الموقع بعد الحركة','اسم المستلم','الحالة عند الحركة','نوع البيانات'];
   const sectorCodes=['SEC-1','SEC-2','SEC-3','SEC-4','SEC-5'];
@@ -16,13 +16,17 @@
     return n;
   }
   const iso=v=>root.WorkshopSheets.dateValue(v);
-  async function readSheet(id,name,headers,last){
+  async function readSheet(id,name,headers,last,required=headers.length){
     const range='A1:'+root.WorkshopReadinessModel.columnLetter(headers.length)+last;
     const response=await root.WorkshopSheets.query(id,name,range,15000);
-    return root.WorkshopReadinessModel.sheetRows(response,headers,headers.length,name);
+    if(required<headers.length&&response?.table?.cols){
+      // A workbook with the original 13 columns remains readable during rollout.
+      while(response.table.cols.length>required&&!str(response.table.cols.at(-1).label))response.table.cols.pop();
+    }
+    return root.WorkshopReadinessModel.sheetRows(response,headers,required,name);
   }
   function build(fleetRows,planRows,movements){
-    const fleet=fleetRows.map(r=>({id:str(r[0]),owner:str(r[1]),asset:str(r[2]),size:str(r[3]),make:str(r[4]),serial:str(r[5]),legacy:str(r[6]),received:iso(r[7]),state:str(r[8]),assignment:str(r[9]),location:str(r[10]),verified:iso(r[12])}));
+    const fleet=fleetRows.map(r=>({id:str(r[0]),owner:str(r[1]),asset:str(r[2]),size:str(r[3]),make:str(r[4]),serial:str(r[5]),legacy:str(r[6]),received:iso(r[7]),state:str(r[8]),assignment:str(r[9]),location:str(r[10]),map:str(r[11]),verified:iso(r[12]),reportDate:iso(r[13]),source:str(r[14]),confidence:str(r[15]),notes:str(r[16])}));
     const aliases=new Map(), ids=new Set();
     for(const unit of fleet){
       if(!unit.id||ids.has(unit.id)||!sizes.includes(unit.size)||!['مملوكة','إيجار'].includes(unit.owner))throw new Error('هوية مضخة أو مقاس غير صالح');
@@ -107,8 +111,9 @@
     return departmentRequirements(await readSheet(id,'65027003',['جهة التخصيص',...sizes,'المرجع'],100));
   }
   async function load(id){
-    const rows=await Promise.all([readSheet(id,'سجل مضخات الورشة',fleetHeader,1200),readSheet(id,'تغطية قطاعات الأمطار',planHeader,150),readSheet(id,'الحركات',movementHeader,5000)]);
+    const rows=await Promise.all([readSheet(id,'سجل مضخات الورشة',fleetHeader,1200,13),readSheet(id,'تغطية قطاعات الأمطار',planHeader,150),readSheet(id,'الحركات',movementHeader,5000)]);
     return build(...rows);
   }
   root.WorkshopSectorLedger={load,build,loadDepartments,departmentRequirements,sectorCodes,sizes};
 })(typeof window==='undefined'?globalThis:window);
+

@@ -7,17 +7,21 @@
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="icon" href="./favicon.svg?v=2026-12-22-0424" type="image/svg+xml">
-<link rel="stylesheet" href="./rain.css?v=2026-12-22-0424">
-<script defer src="./sheets.js?v=2026-12-22-0424"></script>
-<script defer src="./rain-model.js?v=2026-12-22-0424"></script>
-<script defer src="./rain.js?v=2026-12-22-0424"></script>
+<link rel="icon" href="./favicon.svg?v=2026-12-23-0404" type="image/svg+xml">
+<link rel="stylesheet" href="./rain.css?v=2026-12-23-0404">
+<link rel="stylesheet" href="./pump-finder.css?v=2026-12-23-0404">
+<script defer src="./sheets.js?v=2026-12-23-0404"></script>
+<script defer src="./pump-finder-model.js?v=2026-12-23-0404"></script>
+<script defer src="./pump-finder.js?v=2026-12-23-0404"></script>
+<script defer src="./rain-model.js?v=2026-12-23-0404"></script>
+<script defer src="./rain.js?v=2026-12-23-0404"></script>
 </head>
 <body>
 <a class="skip" href="#board">الانتقال إلى البيانات</a>
 <header><div class="brand"><span class="mark" aria-hidden="true">د</span><div><small>بلدية مدينة الشارقة · إدارة الصرف الصحي</small><strong>شعبة ورشة الديزل</strong></div></div><nav aria-label="الموقع"><a href="./index.html">سجل المتابعات</a><a href="./readiness.html">سجل المضخات والخراطيم</a><a href="./resources.html">الموارد</a></nav></header>
 <main>
 <section class="heading"><div><p class="eyebrow">متابعة التشغيل · موسم الأمطار 2026–2027</p><h1>القطاعات ومتابعة الورشة</h1><p>الاحتياج، وضع المضخات، والإجراء التالي في شاشة واحدة.</p></div><div class="buttons"><button id="refresh">تحديث العرض</button><a class="button primary" id="source-link" href="https://docs.google.com/spreadsheets/d/1AyCyurAtB3wRBxGBsWqwwhR_xQOy_8v1PDKNhZX82Dc/edit#gid=65027004" target="_blank" rel="noopener noreferrer">تحديث بيانات الفريق ↗</a></div></section>
+<section id="pump-finder" class="pump-finder" translate="no" aria-label="البحث عن مضخة"></section>
 <div id="connection" role="status" aria-live="polite">جارٍ قراءة سجلات القطاعات والورشة…</div>
 <section class="metrics" id="metrics" aria-label="ملخص السجلات"></section>
 <details class="guide"><summary>كيف نحدّث البيانات؟</summary><ol><li>اختر المضخة أو العمل، ثم «تحديث في الشيت». يفتح الصف نفسه للفريق المخوّل بالتعديل.</li><li>حدّث الحالة والموقع وتاريخ التحقق واسم المحدث في الخلايا البرتقالية. للورشة: حدّث الإنجاز والتسليم كلّاً على حدة.</li><li>للانتقال بين قطاعين، غيّر سجل القطاع السابق إلى «منقولة» وحدّث السجل في القطاع المستلم. لا تُحسب الهوية المكررة ضمن التغطية حتى يحسم التعارض.</li><li>الاحتياج المجهول يبقى فارغاً. أدخل 0 فقط عند عدم وجود احتياج. تُقرأ تغييرات الشيت كل 30 ثانية أثناء فتح الصفحة.</li></ol><p>هذه السجلات هي مصدر التحديث الجاري للموقع. ملفات Excel السابقة مراجع للاستيراد؛ تعديلها وحده لا يغيّر الشاشة. تاريخ الإفادة يختلف عن وقت تحديث العرض.</p></details>
@@ -29,3 +33,4 @@
 <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-head"><h2 id="detail-title">تفاصيل السجل</h2><button id="close-detail" aria-label="إغلاق التفاصيل">إغلاق ×</button></div><div id="detail-body"></div></dialog>
 <noscript>يلزم تشغيل JavaScript لقراءة البيانات. يمكنك فتح ملف السجلات من رابط التحديث.</noscript>
 </body></html>
+

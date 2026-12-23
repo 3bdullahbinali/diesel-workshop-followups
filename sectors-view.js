@@ -132,17 +132,23 @@
     const units=data.fleet.filter(u=>u.owner===(rental?'إيجار':'مملوكة'));
     const withReceipt=units.filter(u=>data.receipts.has(u.id)).length;
     let html='<div class="sector-metrics">'+(rental?metric(units.length,t('مضخات إيجار مسجّلة','Registered rentals'))+metric(units.filter(u=>u.received).length,t('استلمتها الورشة من المورد','Received from supplier'))+metric(withReceipt,t('موثّقة لدى القطاعات','Confirmed in sectors')):metric(units.length,t('هويات مملوكة مسجّلة','Registered owned identities'))+metric(units.filter(u=>u.state&&u.assignment&&u.verified).length,t('مكتملة الحالة والتخصيص والتحقق','Condition, assignment and date verified'))+metric(withReceipt,t('موثّقة لدى القطاعات','Confirmed in sectors')))+'</div>';
-    html+=note(rental?t('تاريخ الاستلام هنا من المورد. يظهر القطاع المستلم بعد تسجيل حركة مؤكّدة على المضخة.','Receipt here means delivery from the supplier. Sector custody follows a confirmed movement.'):t('الأرقام تخص هويات المضخات. يُحدّث الفريق الحالة والتخصيص والموقع بعد التحقق الميداني.','These counts represent pump identities. The team records condition, assignment and location after verification.'));
+    html+=note(rental?t('تاريخ الاستلام هنا من المورد. يظهر القطاع المستلم بعد تسجيل حركة مؤكّدة على المضخة.','Receipt here means delivery from the supplier. Sector custody follows a confirmed movement.'):t('الأرقام تخص هويات المضخات المسجّلة. لكل موقع تاريخ إفادة ومرجع، والتحقق الميداني مستقل عنهما.','Counts represent registered pump identities. Locations retain their report date and source; field verification is separate.'));
     const label=t('ابحث برقم المضخة أو السيريال أو المرجع','Search by pump number, serial or reference');
     html+='<label class="search-field"><input id="sector-query" type="search" value="'+esc(query)+'" placeholder="'+esc(label)+'" aria-label="'+esc(label)+'"></label><div id="sector-results"></div>';
     return html+source([sheet(65027001,t('فتح سجل المضخات للتحديث','Open pump register'))]);
   }
   function inventoryResults(){
-    const rental=section==='rental', key=v=>String(v??'').toLowerCase().replace(/[\s/-]+/g,'');
+    const rental=section==='rental', finder=window.WorkshopPumpFinder, key=window.WorkshopPumpFinderModel?.key||((v)=>String(v??'').toLowerCase().replace(/[\s/-]+/g,''));
     const needle=key(query);
-    const matches=data.fleet.filter(u=>u.owner===(rental?'إيجار':'مملوكة')&&[u.id,u.asset,u.serial,u.make,u.legacy].some(v=>key(v).includes(needle)));
-    const cols=[t('المرجع','Reference'),t('رقم المضخة / السيريال','Pump number / serial'),t('المقاس','Size'),t('الشركة أو الطراز','Make or model'),rental?t('استلام الورشة','Workshop receipt'):t('الحالة','Condition'),t('التخصيص','Assignment'),t('الموقع الحالي','Location'),t('عهدة القطاع المؤكّدة','Confirmed sector custody')];
-    const body=matches.slice(0,limit).map(u=>[esc(u.id),esc([u.asset,u.serial].filter(Boolean).join(' / ')),esc(sizeName(u.size)),esc(u.make)||'—',esc((rental?u.received:u.state)||missing()),esc(u.assignment||missing()),esc(u.location||missing()),data.receipts.has(u.id)?esc(sectorName(data.receipts.get(u.id).sector)):esc(pending())]);
+    const matches=data.fleet.filter(u=>u.owner===(rental?'إيجار':'مملوكة')&&[u.id,u.asset,u.serial,u.make,u.legacy,...(finder?.lookup(u.id)?.aliases||[])].some(v=>key(v).includes(needle)));
+    const cols=[t('المرجع','Reference'),t('رقم المضخة / السيريال','Pump number / serial'),t('المقاس','Size'),t('الشركة أو الطراز','Make or model'),...(rental?[t('استلام الورشة','Workshop receipt')]:[]),t('الحالة حسب الإفادة','Reported condition'),t('التخصيص','Assignment'),t('آخر موقع وارد','Last reported location'),t('تاريخ الإفادة ومرجعها','Report date and source'),t('عهدة القطاع المؤكّدة','Confirmed sector custody')];
+    const body=matches.slice(0,limit).map(u=>{
+      const resolved=finder?.lookup(u.id),o=resolved?resolved.latest:{state:u.state,assignment:u.assignment,location:u.location,date:u.reportDate||u.verified,source:u.source,confidence:u.confidence};
+      const tr=finder?.translate||((s)=>s),issues=resolved?.warnings||[];
+      const location=issues.includes('location-conflict')?t('موقع غير محسوم','Location unresolved'):o?.location||missing();
+      const report='<span>'+esc(o?.reportDate||o?.date||t('تاريخ غير وارد','Date not reported'))+'</span>'+(o?.handedOver?'<br><small>'+esc(t('تسليم: ','Handover: ')+o.handoverDate)+'</small>':'')+(o?.confidence?'<br><small>'+esc(tr(o.confidence))+'</small>':'')+(o?.source?'<br><small>'+esc(o.source)+'</small>':'')+(issues.length?'<br><small class="sector-report-warning">'+esc(t('توجد ملاحظات تحتاج مراجعة','Reports need review'))+'</small>':'');
+      return ['<button type="button" data-pump-search="'+esc(u.id)+'">'+esc(u.id)+'</button>',esc([u.asset,u.serial].filter(Boolean).join(' / ')),esc(sizeName(u.size)),esc(u.make)||'—',...(rental?[esc(u.received||missing())]:[]),esc(tr(o?.state)||missing()),esc(tr(o?.assignment)||missing()),esc(location),report,data.receipts.has(u.id)?esc(sectorName(data.receipts.get(u.id).sector)):esc(pending())];
+    });
     document.getElementById('sector-results').innerHTML='<span class="rd-hint">'+t('عدد النتائج','Results')+' '+matches.length+'</span>'+(body.length?table(cols,body):note(t('لا توجد نتائج مطابقة.','No matching pumps.')))+(matches.length>limit?'<button class="sector-more" type="button" data-more>'+t('عرض المزيد','Show more')+'</button>':'');
   }
   function hoseView(){
@@ -203,9 +209,12 @@
     else if(b.hasAttribute('data-audit-size')){auditSize=b.dataset.auditSize;render();}
     else if(b.hasAttribute('data-export-audit'))exportAudit();
     else if(b.hasAttribute('data-more')){limit+=20;inventoryResults();}
+    else if(b.hasAttribute('data-pump-search')){window.WorkshopPumpFinder?.setQuery(b.dataset.pumpSearch);document.getElementById('pump-finder')?.scrollIntoView({block:'start'});document.getElementById('pump-finder-query')?.focus({preventScroll:true});}
   });
   root.addEventListener('input',e=>{if(e.target.id==='sector-query'){query=e.target.value;limit=20;inventoryResults();}});
   window.addEventListener('workshop-language',render);
+  window.addEventListener('workshop-pump-locations',()=>{if(data&&(section==='owned'||section==='rental'))inventoryResults();});
   document.getElementById('rd-refresh').addEventListener('click',read);
   read();
 })();
+
