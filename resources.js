@@ -25,12 +25,15 @@
 
   let data=null,loading=false,loaded=false,config=null;
   let group='all',query='',offset=0,selected=null;
+  let linkedItem=new URLSearchParams(location.search).get('item')?.trim();
+  let exactItem=linkedItem;
 
   function note(message){const node=$('rx-status');if(node&&node.textContent!==message)node.textContent=message;}
   const stockFor=code=>(data.stock||[]).filter(row=>row.code===code);
 
   function items(){
     const list=(data?.catalog||[]).filter(M.filters[group]);
+    if(exactItem)return list.filter(item=>item.code===exactItem||item.sapCode===exactItem);
     if(!query)return list;
     const needle=normal(query);
     return list.filter(item=>normal([item.code,item.sapCode,item.name,item.spec,item.partNumber,item.maker,item.family,
@@ -63,6 +66,8 @@
     const visible=items();
     const item=visible.find(x=>x.code===selected)||visible[0];
     $('rx-sap-panel').hidden=!item;
+    // Demand groups and temporary records without an item code have no stock card.
+    $('rx-stock').hidden=!item||(!item.sapCode&&!/^\d+$/.test(item.code));
     if(!item){
       selected=null;
       $('rx-item-title').textContent='—';
@@ -70,6 +75,7 @@
       return;
     }
     selected=item.code;
+    $('rx-stock').href='./inventory.html?'+new URLSearchParams({item:item.sapCode||item.code});
     $('rx-item-title').textContent=item.name||item.code;
     $('rx-item-code').textContent=item.code;
     $('rx-item-group').textContent=item.group?M.groups[item.group]:'بلا مجموعة';
@@ -145,6 +151,7 @@
   function failure(message){
     data=null;
     $('rx-sap-panel').hidden=true;
+    $('rx-stock').hidden=true;
     for(const id of ['rx-item-code','rx-item-title','rx-item-group','rx-item-facts','rx-sap-facts','rx-needs','rx-sectors','rx-count','rx-groups','rx-source'])$(id).replaceChildren();
     $('rx-pager').hidden=true;
     $('rx-lede').textContent='تعذّرت القراءة.';
@@ -194,7 +201,15 @@
       data={catalog,stock,needs,summary:M.summary(catalog,stock,needs),readAt:new Date()};
       loaded=true;
       $('rx-note').classList.remove('rd-error');
+      if(linkedItem) {
+        selected=linkedItem;
+        $('rx-search').value=query=linkedItem;
+      }
       render();
+      if(linkedItem) {
+        linkedItem=null;
+        requestAnimationFrame(()=>$(selected?'rx-item-title':'rx-search').scrollIntoView({block:'center'}));
+      }
       window.WorkshopMotion?.reveal($('resources-panel'));
     }catch(error){
       failure('تعذّرت قراءة سجل الموارد. '+error.message);
@@ -212,10 +227,10 @@
     else if(button.dataset.item){selected=button.dataset.item;renderDetail();renderList();$('rx-item-title').scrollIntoView({block:'nearest',behavior:'smooth'});}
     else if(button.id==='rx-next'){offset+=perPage;renderList();}
     else if(button.id==='rx-prev'){offset=Math.max(0,offset-perPage);renderList();}
-    else if(button.id==='rx-clear'){group='all';query='';offset=0;$('rx-search').value='';render();}
+    else if(button.id==='rx-clear'){group='all';query='';exactItem=null;offset=0;$('rx-search').value='';render();}
   });
   $('rx-search').addEventListener('input',event=>{
-    query=event.target.value;offset=0;
+    exactItem=linkedItem=null;query=event.target.value;offset=0;
     if(data){renderDetail();renderList();}
   });
 

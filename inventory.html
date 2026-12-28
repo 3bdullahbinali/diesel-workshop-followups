@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#124e3e">
+<title>المخزون والصرف | شعبة ورشة الديزل</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./styles.css?v=2026-12-23-0624">
+<link rel="stylesheet" href="./inventory.css?v=20261228-1">
+<script defer src="./sheets.js?v=2026-12-23-0624"></script>
+<script defer src="./inventory-model.js?v=20261228-1"></script>
+<script defer src="./inventory.js?v=20261228-1"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="identity"><span class="identity-mark" aria-hidden="true">د</span><div>
+      <div class="institution" data-en="Sharjah Municipality · Drainage Department">بلدية مدينة الشارقة · إدارة الصرف الصحي</div>
+      <h1 data-en="Diesel Workshop">شعبة ورشة الديزل</h1>
+    </div></div>
+    <div class="language-switch" role="group" aria-label="Language / اللغة"><button type="button" data-lang="ar" aria-pressed="true">العربية</button><button type="button" data-lang="en" aria-pressed="false">English</button></div>
+  </div>
+</header>
+<main>
+  <div class="heading">
+    <div><h2 data-en="Inventory &amp; issues">المخزون والصرف</h2><div role="status" id="sync" data-en="Reading workshop records…">جارٍ قراءة سجلات الورشة…</div></div>
+    <nav>
+      <a class="btn" href="./index.html" data-en="Follow-ups">المتابعات</a>
+      <a class="btn" href="./resources.html" data-en="Catalogue">دليل الأصناف</a>
+      <a class="btn" href="./readiness.html" data-en="Equipment">المعدات</a>
+      <button class="btn" id="reload" data-en="Refresh">تحديث</button>
+      <a class="btn primary" hidden id="ledger" target="_blank" rel="noopener noreferrer" data-en="Record a movement ↗">تسجيل حركة ↗</a>
+    </nav>
+  </div>
+  <p id="warning" class="warning" role="alert" hidden></p>
+  <div id="desk" hidden>
+    <div class="tools">
+      <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="search" type="search" autocomplete="off" dir="auto" maxlength="100"></label>
+      <div id="modes" class="toggle">
+        <button data-mode="detail" data-en="Item details">تفاصيل الصنف</button>
+        <button data-mode="table" data-en="All balances">جدول الأرصدة</button>
+      </div>
+      <button class="btn" id="reset" data-en="Clear filters">مسح الفلاتر</button>
+    </div>
+    <div id="filters" class="chips"></div>
+    <div id="scope"></div>
+    <div id="gap" class="gap" hidden></div>
+    <div id="result" aria-live="polite"></div>
+    <div class="workspace">
+      <aside id="list"></aside>
+      <article id="detail" tabindex="-1"></article>
+    </div>
+    <section id="grid" hidden></section>
+    <div id="empty" class="empty-state" hidden></div>
+    <details class="help">
+      <summary data-en="How to update balances and confirm an issue">كيف تحدّث الأرصدة وتؤكد الصرف؟</summary>
+      <ol>
+        <li data-en="Enter the current SAP snapshot once per item and plant. Warehouse splits are part of the total. SAP stock is municipal.">حدّث سطر الصنف والمصنع في «أرصدة SAP». كميات المخازن جزء من الإجمالي، والرصيد يخص البلدية.</li>
+        <li data-en="Record the department’s verified available count after reservations with the time and count reference. Only later stock movements adjust it.">سجّل «جرد المتاح» للإدارة بعد استبعاد المحجوز مع تاريخ ووقت الجرد ومرجعه. وحدها حركات المخزن اللاحقة تغيّر هذا الرصيد.</li>
+        <li data-en="Enter cumulative receipts by order line. For stock received after a count, record a warehouse receipt. For delivery straight to equipment select direct supply only.">حدّث المستلم التراكمي لكل بند في «بنود التوريد». إذا دخلت الكمية المخزن بعد الجرد، سجّل «استلام مخزني». إذا استلمتها المعدة مباشرة، اختر «توريد مباشر» فقط في سجل الحركات.</li>
+        <li data-en="Use one row per item and asset, in the displayed unit. Change the request to confirmed with the execution time and a unique voucher line reference. Use separate lines for split deliveries.">استخدم سطراً لكل صنف ومعدة بوحدة الصنف المعروضة. غيّر الطلب نفسه إلى «مؤكد» وأدخل وقت التنفيذ ومرجع سند فريداً لكل سطر. عند الصرف الجزئي افصل الكمية المتبقية في سطر مطلوب.</li>
+      </ol>
+      <div id="sources"></div>
+    </details>
+  </div>
+  <noscript>فعّل JavaScript لقراءة المخزون.</noscript>
+</main>
+</body></html>

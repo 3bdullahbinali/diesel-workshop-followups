@@ -48,7 +48,9 @@
     if(o){html+=sourceLine(o);if(o.notes)html+='<p class="pf-notes">'+esc(o.notes)+'</p>';}
     if(u.plans.length){const p=u.plans[0];html+='<details class="pf-history"><summary>'+t('التخصيص الوارد — يحتاج تأكيداً','Reported allocation — confirmation pending')+'</summary><p>'+esc([p.location,tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+sourceLine(p)+coordinateBlock(p,[],true)+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</details>';}
     if(u.observations.length>1)html+='<details class="pf-history"><summary>'+t('الإفادات المرتبطة','Related reports')+' ('+u.observations.length+')</summary>'+u.observations.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>'<div>'+sourceLine(p)+'<p>'+esc([p.location,tr(p.state),tr(p.assignment)].filter(Boolean).join(' · '))+'</p>'+coordinateBlock(p,[],true)+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+'</div>').join('')+'</details>';
-    html+='<div class="pf-links">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح الخريطة ↗','Open map ↗')+'</a>':'')+(edit?'<a href="'+esc(edit)+'" target="_blank" rel="noopener noreferrer">'+t('فتح صف المصدر ↗','Open source row ↗')+'</a>':'')+'<a href="'+esc(deep)+'">'+t('رابط المضخة','Pump link')+'</a></div></article>';
+    const inventory=u.asset&&!u.warnings.some(w=>['ambiguous-identity','incomplete-identity','identity-unconfirmed'].includes(w))
+      ? '<a href="./inventory.html?'+new URLSearchParams({asset:u.asset})+'">'+t('طلبات وصرف المعدة','Requests and issues for this asset')+'</a>' : '';
+    html+='<div class="pf-links">'+inventory+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+t('فتح الخريطة ↗','Open map ↗')+'</a>':'')+(edit?'<a href="'+esc(edit)+'" target="_blank" rel="noopener noreferrer">'+t('فتح صف المصدر ↗','Open source row ↗')+'</a>':'')+'<a href="'+esc(deep)+'">'+t('رابط المضخة','Pump link')+'</a></div></article>';
     return html;
   }
   function renderResults(){

@@ -94,6 +94,7 @@
       : '<small class="pc-wait">تسجيل الحركات بانتظار تحديث خدمة الحفظ.</small>';
     return '<button class="pc-launch" type="button" aria-haspopup="dialog" data-petty-open="'+escape(item.id)+'">حركات النثريات والموافقات</button>';
   }
+  const inventoryLink=(key,value)=>window.WorkshopInventoryLink?.(key,value)||'';
   function lineList(m) {
     if(!m.lines.length) return '';
     const detailCount=m.count>m.lines.length
@@ -108,7 +109,8 @@
       const receipt = l.received==null ? '' : ' · <span>المستلم أو المنفّذ</span> '+bdi(quantity(l.received));
       const used = l.used==null ? '' : ' · <span>المستخدم</span> '+bdi(quantity(l.used));
       const payment=l.paid==null?'':' · <span>المدفوع للبند (د.إ)</span> '+bdi(money(l.paid));
-      return `<li><span>${name||bdi(l.id)}</span><span>${qty}${receipt}${used}${payment}</span></li>`;
+      const stock = m.ref && (!/^\d{8}$/.test(l.code)||l.unit==='خدمة') ? '' : inventoryLink('item',l.code);
+      return `<li><span>${name||bdi(l.id)}${stock}</span><span>${qty}${receipt}${used}${payment}</span></li>`;
     }).join('')+'</ul>';
   }
   function measures(item,m,interactive=true) {
@@ -134,7 +136,9 @@
   function details(item) {
     const m=materials.summary(item);
     const settlement=m.settlement ? `<div><span>حالة التسوية</span> · <strong>${escape(m.settlement)}</strong></div>` : '';
-    return `<div class="detail-full pr-material-details"><h4>المواد والمبالغ بالدرهم</h4>
+    const stock=!cash(item.procurement)&&m.lines.some(line=>line.code)
+      ? inventoryLink('pr',item.procurement.prNumber) : '';
+    return `<div class="detail-full pr-material-details"><h4>المواد والمبالغ بالدرهم</h4>${stock}
       <div class="pr-measures pr-measure-labels">${metrics.map(([k,label])=>`<span>${k==='received' && cash(item.procurement)?'العهدة المستلمة':label}</span>`).join('')}</div>
       ${measures(item,m,false)}${settlement}${cashButton(item)}${lineList(m)}</div>`;
   }

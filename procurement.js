@@ -39,6 +39,19 @@
     query=linkedRef;
     $('pr-search').value=query;
   }
+  // Honor exact PR/LPO links once, without changing the saved layout or filters.
+  const purchaseHash=()=>['#purchase-orders','#procurement'].includes(location.hash);
+  const linkedNumber=!linkedCash && (purchaseHash()||!location.hash)
+    ? new URLSearchParams(location.search).get('purchase')?.trim() : '';
+  const matchesNumber=({meta})=>!materials.cash(meta) && (
+    meta.prNumber===linkedNumber || meta.lpoNumber===linkedNumber ||
+    (meta.orders||[]).some(order=>order.lpoNumber===linkedNumber));
+  let locateNumber=Boolean(linkedNumber),exactNumber=locateNumber;
+  if(linkedNumber){
+    type=stage='all';
+    layout='details';
+    $('pr-search').value=query=linkedNumber;
+  }
   function saveFilters(){try{sessionStorage.setItem(filterStore,JSON.stringify({type,stage}));}catch{}}
   const scopedRows=()=>rows.filter(row=>type==='all'||model.transactionType(row.meta)===type);
   function rowStage(row) {
@@ -171,6 +184,7 @@
     return '<div class="detail-full delivery-table-wrap"><h4>تغطية بنود طلب الشراء</h4><table class="delivery-table"><thead><tr>' +
       headings.map(label => '<th scope="col">'+label+'</th>').join('') + '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
   }
+  const movementLink=(key,value)=>window.WorkshopInventoryLink?.(key,value)||'';
   function orderDetails(meta){
     const orders=meta.orders||[];
     if(materials.cash(meta))return '';
@@ -178,7 +192,7 @@
     const receiptEntry = feed?.deliverySheetUrl && orders.some(order => order.lines.length && !['received','cancelled','closed_unreceived'].includes(order.receiptState))
       ? `<p><a href="${escape(feed.deliverySheetUrl)}" target="_blank" rel="noopener noreferrer">تحديث الكمية في سجل التوريد</a> · <span>أدخل إجمالي المستلم حتى اليوم لكل بند.</span></p>` : '';
     const quantity=value=>value==null?'غير مسجل':number.format(value);
-    return `<div class="detail-full lpo-details"><h4>أوامر الشراء والاستلام</h4>${receiptEntry}${orders.map(order=>`<section class="lpo-card"><div class="lpo-heading"><h5>LPO <bdi>${escape(order.lpoNumber)}</bdi></h5><span class="stage stage-${escape(order.receiptState)}">${escape(window.WorkshopOrders.states[order.receiptState])}</span></div><dl class="lpo-meta"><div><dt>المورد</dt><dd>${escape(order.supplier||'غير مسجل')}</dd></div><div><dt>قيمة الأمر — درهم</dt><dd><bdi>${quantity(order.amountAed)}</bdi></dd></div><div><dt>تاريخ الإصدار</dt><dd>${escape(date(order.issuedDate)||'غير مسجل')}</dd></div><div><dt>موعد التوريد</dt><dd>${escape(date(order.dueDate)||'غير مسجل')}</dd></div><div><dt>تاريخ آخر استلام</dt><dd>${escape(date(order.lastReceiptDate)||'غير مسجل')}</dd></div></dl>${order.lines.length?`<div class="delivery-table-wrap" tabindex="0" role="region" aria-label="كميات التوريد"><table class="delivery-table"><caption class="sr-only">كميات التوريد</caption><thead><tr><th scope="col">البند / الصنف</th><th scope="col">كميات الاستلام</th><th scope="col">آخر استلام</th></tr></thead><tbody>${order.lines.map(line=>`<tr><th scope="row"><bdi>${escape(line.lineNumber)}${line.itemCode?' · '+escape(line.itemCode):''}</bdi><span>${escape(line.description)}</span>${line.notes?`<small>${escape(line.notes)}</small>`:''}</th><td>${orderCount(order, line)}</td><td>${escape(date(line.lastReceiptDate)||'غير مسجل')}</td></tr>`).join('')}</tbody></table></div>${!order.linesComplete?'<p class="purchase-sub">لم يتأكد تسجيل جميع بنود هذا الأمر.</p>':''}`:'<p class="missing-value">كميات الأصناف والاستلام لم تُسجل بعد.</p>'}${order.notes?`<p>${escape(order.notes)}</p>`:''}</section>`).join('')}<p class="purchase-sub">إغلاق طلب PR يتطلب تأكيد اكتمال جميع أوامره؛ اكتمال LPO واحد لا يغلق الطلب.</p></div>`;
+    return `<div class="detail-full lpo-details"><h4>أوامر الشراء والاستلام</h4>${receiptEntry}${orders.map(order=>`<section class="lpo-card" data-stock-order="${escape(order.lpoNumber)}"><div class="lpo-heading"><h5>LPO <bdi>${escape(order.lpoNumber)}</bdi></h5>${order.lines.some(line=>line.itemCode)?movementLink('lpo',order.lpoNumber):''}<span class="stage stage-${escape(order.receiptState)}">${escape(window.WorkshopOrders.states[order.receiptState])}</span></div><dl class="lpo-meta"><div><dt>المورد</dt><dd>${escape(order.supplier||'غير مسجل')}</dd></div><div><dt>قيمة الأمر — درهم</dt><dd><bdi>${quantity(order.amountAed)}</bdi></dd></div><div><dt>تاريخ الإصدار</dt><dd>${escape(date(order.issuedDate)||'غير مسجل')}</dd></div><div><dt>موعد التوريد</dt><dd>${escape(date(order.dueDate)||'غير مسجل')}</dd></div><div><dt>تاريخ آخر استلام</dt><dd>${escape(date(order.lastReceiptDate)||'غير مسجل')}</dd></div></dl>${order.lines.length?`<div class="delivery-table-wrap" tabindex="0" role="region" aria-label="كميات التوريد"><table class="delivery-table"><caption class="sr-only">كميات التوريد</caption><thead><tr><th scope="col">البند / الصنف</th><th scope="col">كميات الاستلام</th><th scope="col">آخر استلام</th></tr></thead><tbody>${order.lines.map(line=>`<tr><th scope="row"><bdi>${escape(line.lineNumber)}${line.itemCode?' · '+escape(line.itemCode):''}</bdi><span>${escape(line.description)}</span>${movementLink('item',line.itemCode)}${line.notes?`<small>${escape(line.notes)}</small>`:''}</th><td>${orderCount(order, line)}</td><td>${escape(date(line.lastReceiptDate)||'غير مسجل')}</td></tr>`).join('')}</tbody></table></div>${!order.linesComplete?'<p class="purchase-sub">لم يتأكد تسجيل جميع بنود هذا الأمر.</p>':''}`:'<p class="missing-value">كميات الأصناف والاستلام لم تُسجل بعد.</p>'}${order.notes?`<p>${escape(order.notes)}</p>`:''}</section>`).join('')}<p class="purchase-sub">إغلاق طلب PR يتطلب تأكيد اكتمال جميع أوامره؛ اكتمال LPO واحد لا يغلق الطلب.</p></div>`;
   }
   function detailRow(row){
     const {item,meta,linked}=row;
@@ -200,7 +214,8 @@
   function renderRows(resetTableScroll = false){
     if(!feed)return;
     const scope=scopedRows(),options=stageOptions(scope);
-    const visible=scope.filter(x=>matchesStage(x,stage,options)&&(!query||normal(I.search([x.item.title,...materials.search(x.item),x.meta.prNumber,materials.cash(x.meta)?null:x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(materials.cash(x.meta)?[]:x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
+    const candidates=exactNumber?scope.filter(matchesNumber):scope;
+    const visible=candidates.filter(x=>matchesStage(x,stage,options)&&(exactNumber||!query||normal(I.search([x.item.title,...materials.search(x.item),x.meta.prNumber,materials.cash(x.meta)?null:x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(materials.cash(x.meta)?[]:x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
     window.WorkshopPresentation?.setItems('procurement', visible.map(({item})=>item), stage==='all'?typeLabels[type]:(Object.fromEntries(options)[stage]||'حالات أخرى'));
     $('pr-count').textContent=visible.length+' / '+scope.length;
     $('pr-empty').hidden=visible.length!==0;$('pr-records').hidden=visible.length===0;
@@ -309,7 +324,16 @@
     $('non-purchase-tab-count').textContent=feed.items.filter(item=>F.isGeneral(item,feed)&&!F.isClosed(item,feed)).length;
     $('plans-tab-count').textContent=feed.items.filter(item=>F.home(item,feed)==='development'&&!F.isClosed(item,feed)).length;
     $('closed-tab-count').textContent=F.archiveEntries(feed).length;
+    const locating=locateNumber && selectedView==='procurement';
+    locateNumber=false;
+    if(locating)for(const row of rows.filter(matchesNumber))expanded.add(row.item.id);
     renderFilters();renderRows();
+    if(locating)requestAnimationFrame(()=>{
+      if(!exactNumber||selectedView!=='procurement'||document.querySelector('dialog[open]'))return;
+      const panel=$('pr-records');
+      const order=[...panel.querySelectorAll('[data-stock-order]')].find(node=>node.dataset.stockOrder===linkedNumber);
+      (order||panel.querySelector('.purchase-row')||$('pr-search')).scrollIntoView({block:'start'});
+    });
     if(locateCash && query===linkedRef && type==='petty_cash' && selectedView==='procurement'
         && rows.some(r=>materials.cash(r.meta) && materials.summary(r.item).ref===linkedRef)){
       locateCash=false;
@@ -321,8 +345,8 @@
   });
   $('pr-type-filters').addEventListener('click',event=>{const button=event.target.closest('[data-pr-type]');if(!button)return;type=button.dataset.prType;stage='all';if(['settlement','lpo','due'].includes(sortKey)){sortKey='';descending=false;}updateLayoutControls();saveFilters();renderFilters();renderRows(true);$('pr-type-filters').querySelector(`[data-pr-type="${type}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
   for(const id of ['pr-filters','pr-secondary-filters'])$(id).addEventListener('click',event=>{const button=event.target.closest('[data-pr-stage]');if(!button)return;stage=button.dataset.prStage;saveFilters();renderFilters();renderRows(true);$(id).querySelector(`[data-pr-stage="${stage}"]`)?.focus({preventScroll:true});window.WorkshopMotion?.reveal($('pr-records'));});
-  $('pr-search').addEventListener('input',event=>{query=event.target.value;renderRows(true);});
-  $('pr-clear').addEventListener('click',()=>{type='all';stage='all';query='';$('pr-search').value='';saveFilters();renderFilters();renderRows(true);});
+  $('pr-search').addEventListener('input',event=>{locateNumber=exactNumber=false;query=event.target.value;renderRows(true);});
+  $('pr-clear').addEventListener('click',()=>{locateNumber=exactNumber=false;type='all';stage='all';query='';$('pr-search').value='';saveFilters();renderFilters();renderRows(true);});
   $('pr-records').addEventListener('click',event=>{
     if(event.target.closest('.pc-signin')){
       if(!$('admin-open').hidden) $('admin-open').click();
@@ -347,11 +371,12 @@
     const edit=event.target.closest('button[data-edit]');
     if(edit){window.WorkshopAdmin?.open(edit.dataset.edit);return;}
     const button=event.target.closest('[data-pr-item]');if(!button)return;const id=button.dataset.prItem,open=!expanded.has(id);if(open)expanded.add(id);else expanded.delete(id);button.setAttribute('aria-expanded',String(open));$('pr-detail-'+id).hidden=!open;if(open)window.WorkshopMotion?.reveal($('pr-detail-'+id).querySelector('.detail-grid'),'detail');});
-  const viewFromHash=()=>location.hash==='#purchase-orders'?'procurement':location.hash==='#letters'?'letters':location.hash==='#jobs'?'jobs':location.hash==='#stats'?'stats':location.hash==='#plans'?'plans':location.hash==='#non-purchase'?'non-purchase':location.hash==='#closed'?'closed':location.hash==='#overview'?'overview':'non-purchase';
+  const viewFromHash=()=>purchaseHash()||(!location.hash&&linkedNumber)?'procurement':location.hash==='#letters'?'letters':location.hash==='#jobs'?'jobs':location.hash==='#stats'?'stats':location.hash==='#plans'?'plans':location.hash==='#non-purchase'?'non-purchase':location.hash==='#closed'?'closed':location.hash==='#overview'?'overview':'non-purchase';
   window.WorkshopPurchases={orderDetails,reveal(id){
     const item=feed?.items.find(item=>item.id===id);
     if(item&&window.WorkshopFollowups.isClosed(item,feed)){window.WorkshopArchive?.reveal('item:'+id);return;}
     if(!rows.some(row=>row.item.id===id))return;
+    locateNumber=exactNumber=false;
     type=model.transactionType(item.procurement);stage='all';query='';$('pr-search').value='';expanded.add(id);saveFilters();
     returnPoint = null;
     selectView('procurement');renderFilters();setLayout('details', false);

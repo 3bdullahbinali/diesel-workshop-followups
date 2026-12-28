@@ -1,0 +1,23 @@
+/* Keep the inventory action on the same navigation bar on smaller screens. */
+.page-heading .page-actions { flex-shrink:1; min-width:0; max-width:100%; }
+.page-heading .page-actions .admin-button { max-width:100%; }
+.page-heading .stock-nav, .rd-card .stock-nav {
+  background:#fff5eb; border-color:#eac3a5; color:#87390d;
+}
+.page-heading .stock-nav:hover, .rd-card .stock-nav:hover {
+  background:#ffe8d2; border-color:#b64f0c; color:#74320b;
+}
+.rd-card .stock-nav { margin:12px 20px 0; max-width:calc(100% - 40px); font-size:.9rem; }
+a.stock-trace {
+  display:inline-block; color:#8b3a0a; font-size:.81rem; font-weight:600;
+  line-height:1.75; text-decoration:underline; text-underline-offset:3px;
+}
+a.stock-trace:hover { color:#602300; text-decoration-thickness:2px; }
+.pr-material-lines a.stock-trace { display:block; }
+.lpo-card,.rd-unit-head,.rx-item-head { scroll-margin-top:22px; }
+@media(min-width:1001px) {
+  .page-heading .page-actions { justify-content:flex-end; max-width:75%; }
+}
+@media(max-width:600px) {
+  .page-heading .page-actions .admin-button { padding-inline:11px; font-size:.875rem; }
+}

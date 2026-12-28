@@ -47,7 +47,8 @@
     const p=(kind==='field'?model.field:model.jobs).find(p=>p.id===id);if(!p)return;
     selectedDetail={kind,id};$('detail-title').textContent=kind==='field'?'المضخة '+(p.asset||'بلا رقم'):'العمل على '+(p.asset||p.type);
     const fields=kind==='field'?[['القطاع',sectorName(p.sector)],['رقم المضخة',p.asset],['مرجع سجل الورشة',p.reference],['المقاس',p.size],['التوزيع',p.deployment],['الحالة التشغيلية',p.condition],['الموقع',p.location],['الارتفاع عن الأرض',p.clearance===''?'غير مسجل':p.clearance+' سم'],['رقم اللوحة',p.plate],['الرقم التسلسلي',p.serial],['تاريخ التحقق',p.date],['المحدث حسب المصدر',p.reporter],['المتابعة عند',p.owner],['الملاحظات',p.notes],['المصدر',p.source]]:[['رقم المعدة',p.asset],['نوع المعدة',p.type],['القطاع المرتبط',p.sectors.map(sectorName).join('، ')],['الجهة / الموقع',p.location],['العمل',p.description],['الفريق',p.team],['حالة العمل',p.state],['حالة المعدة',p.condition],['تاريخ التكليف',p.start],['تاريخ الإنجاز',p.finish],['حالة التسليم',p.handover],['تاريخ التسليم',p.delivery],['المستلم',p.recipient],['بلاغ SAP',p.sap],['آخر إفادة',p.date],['ملاحظات',p.notes],['المصدر',p.source]];
-    let html='<div class="inline-links">'+edit(kind,p.row)+'</div>';
+    const stock=p.asset?'<a class="button" href="./inventory.html?'+new URLSearchParams({asset:p.asset})+'">طلبات وصرف المعدة</a>':'';
+    let html='<div class="inline-links">'+edit(kind,p.row)+stock+'</div>';
     if(p.issues.length)html+='<div class="note"><strong>يحتاج إجراء</strong><ul>'+p.issues.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div>';
     html+='<dl>'+fields.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v===''||v==null?'غير مسجل':v)+'</dd>').join('')+'</dl>';
     if(kind==='field'){

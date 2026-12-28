@@ -18,6 +18,9 @@
 
   let data=null,loading=false,loaded=false,config=null;
   let status='all',size='all',place='all',query='',offset=0,selected=null,paused=false;
+  let linkedAsset=new URLSearchParams(location.search).get('asset')?.trim();
+  const assetKey=asset=>normal(asset).replace(/[\s\-\/_.–—‑]+/g,'').replace(/^genset(?=\d)/,'gen');
+  let exactAsset=assetKey(linkedAsset);
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const label=(map,key)=>key==null?null:map[key];
@@ -34,6 +37,7 @@
 
   function units(){
     const list=(data?.equipment||[]).filter(unit=>M.filters[status](unit)&&(size==='all'||sizeKey(unit)===size)&&(place==='all'||unit.place===place));
+    if(exactAsset)return list.filter(unit=>assetKey(unit.asset)===exactAsset);
     if(!query)return list;
     const needle=normal(query);
     return list.filter(unit=>normal([unit.asset,unit.make,unit.model,unit.serial,unit.receiver,unit.site,unit.notes,label(M.places,unit.place)].join(' ')).includes(needle));
@@ -69,9 +73,13 @@
   }
 
   function renderDetail(){
-    const unit=(data.equipment||[]).find(x=>x.id===selected)||units()[0]||(data.equipment||[])[0];
+    const visible=units();
+    const unit=visible.find(x=>x.id===selected)||visible[0];
+    $('rd-stock').closest('.rd-unit').hidden=!unit;
     if(!unit){$('rd-unit-title').textContent='—';$('rd-unit-facts').innerHTML='';return;}
     selected=unit.id;
+    $('rd-stock').hidden=!unit.asset||!!unit.temporaryAsset;
+    $('rd-stock').href='./inventory.html?'+new URLSearchParams({asset:unit.asset});
     $('rd-unit-title').textContent=unit.asset;
     $('rd-unit-make').textContent=unit.make||'الشركة لم تُسجَّل';
     $('rd-unit-size').textContent=sizeLabel(unit);
@@ -171,6 +179,7 @@
   }
 
   function failure(message){
+    $('rd-stock').hidden=true;
     $('rd-lede').textContent='تعذّرت القراءة.';
     $('rd-summary').innerHTML='';
     $('rd-units').innerHTML='';
@@ -212,7 +221,12 @@
         summary:M.summary(equipment),sizes:M.sizeGroups(equipment),readAt:new Date()};
       loaded=true;
       $('rd-note').classList.remove('rd-error');
+      if(linkedAsset)$('rd-search').value=query=linkedAsset;
       render();
+      if(linkedAsset){
+        linkedAsset=null;
+        requestAnimationFrame(()=>$(units().length?'rd-unit-title':'rd-search').scrollIntoView({block:'center'}));
+      }
       window.WorkshopMotion?.reveal($('readiness-panel'));
       const s=data.summary;
       const kinds=[['pump','مضخة'],['dam','وحدة سد'],['generator','مولد']]
@@ -243,9 +257,9 @@
     else if(button.id==='rd-next'){offset+=perPage;renderList();}
     else if(button.id==='rd-prev'){offset=Math.max(0,offset-perPage);renderList();}
     else if(button.id==='rd-motion'){paused=!paused;renderDetail();}
-    else if(button.id==='rd-clear'){status='all';size='all';place='all';query='';offset=0;$('rd-search').value='';render();}
+    else if(button.id==='rd-clear'){status='all';size='all';place='all';query='';exactAsset='';offset=0;$('rd-search').value='';render();}
   });
-  $('rd-search').addEventListener('input',event=>{query=event.target.value;offset=0;renderList();});
+  $('rd-search').addEventListener('input',event=>{linkedAsset=null;exactAsset='';query=event.target.value;offset=0;if(data){renderDetail();renderList();}});
   reducedMotion.addEventListener('change',()=>{if(data)renderDetail();});
 
   window.WorkshopReadiness={refresh(){loaded=false;return read();},get data(){return data;}};

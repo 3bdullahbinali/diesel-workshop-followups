@@ -54,6 +54,7 @@
       return `<div class="detail-full detail-equipment"><h4>المعدة المستلمة للصيانة</h4>
         <p><strong>${escape(S.phases[g.phase])}</strong> · ${escape(S.handovers[g.handover])}</p>
         ${line('الجهة صاحبة المعدة',g.owner)}${line('رقم المعدة',g.asset)}
+        ${window.WorkshopInventoryLink?.('asset',g.asset)||''}
         ${line('تاريخ الاستلام',shortDate(g.receivedDate))}${line('المستلم في الورشة',g.receiver)}
         ${g.returnedDate?line('تاريخ الإعادة',shortDate(g.returnedDate)):''}${line('المستلم من الجهة',g.returnedTo)}
         ${g.notes?`<p>${escape(g.notes)}</p>`:''}</div>`;

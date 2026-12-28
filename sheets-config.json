@@ -9,5 +9,11 @@
   "requestLineSheetId": 916202603,
   "deliverySheetId": 916202602,
   "readinessSpreadsheetId": "1AyCyurAtB3wRBxGBsWqwwhR_xQOy_8v1PDKNhZX82Dc",
-  "readinessSpreadsheetUrl": "https://docs.google.com/spreadsheets/d/1AyCyurAtB3wRBxGBsWqwwhR_xQOy_8v1PDKNhZX82Dc/edit"
+  "readinessSpreadsheetUrl": "https://docs.google.com/spreadsheets/d/1AyCyurAtB3wRBxGBsWqwwhR_xQOy_8v1PDKNhZX82Dc/edit",
+  "inventorySheetId": 916202628,
+  "sapSnapshotSheetId": 916202629,
+  "inventoryCatalogId": 77001001,
+  "inventoryStockId": 77001002,
+  "inventoryEquipmentId": 2035145823,
+  "inventoryCashId": 916202619
 }
