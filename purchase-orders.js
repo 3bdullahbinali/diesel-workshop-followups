@@ -58,7 +58,7 @@
       if (!sap || !code || !unit || !Number.isFinite(required) || required <= 0 ||
           sapLines.has(sap) || byCode.has(code)) return null;
       sapLines.add(sap);
-      byCode.set(code, {sap, code, unit, required, ordered:0, received:0});
+      byCode.set(code, {sap, code, unit, required, ordered:0, received:0, ...(text(row[6]) ? {description:text(row[6])} : {})});
     }
     for (const order of orders) {
       if (order.state === 'cancelled') continue;
@@ -92,7 +92,7 @@
       if(!byItem.get(itemId)?.procurement)throw new Error('أمر الشراء مرتبط بطلب غير موجود: '+itemId);
       const flag=row[7];
       if(present(flag)&&![true,false,'TRUE','FALSE'].includes(flag))throw new Error('قيمة بنود الأمر مكتملة غير صالحة: '+lpoNumber);
-      orders.set(lpoNumber,{lpoNumber,itemId,supplier:text(row[2]),issuedDate:root.WorkshopSheets.dateValue(row[3]),amountAed:number(row[4],lpoNumber),dueDate:root.WorkshopSheets.dateValue(row[5]),state:state(row[6]),linesComplete:flag===true||flag==='TRUE',lastReceiptDate:root.WorkshopSheets.dateValue(row[8]),updatedAt:root.WorkshopSheets.dateValue(row[9],true),notes:text(row[10]),lines:[]});
+      orders.set(lpoNumber,{lpoNumber,itemId,supplier:text(row[2]),issuedDate:root.WorkshopSheets.dateValue(row[3]),amountAed:number(row[4],lpoNumber),dueDate:root.WorkshopSheets.dateValue(row[5]),state:state(row[6]),linesComplete:flag===true||flag==='TRUE',lastReceiptDate:root.WorkshopSheets.dateValue(row[8]),updatedAt:root.WorkshopSheets.dateValue(row[9],true),notes:text(row[10]),...(text(row[11])?{takamol:text(row[11])}:{}),lines:[]});
     }
     const seen=new Set();
     for(const row of lineRows){

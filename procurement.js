@@ -45,7 +45,7 @@
     ? new URLSearchParams(location.search).get('purchase')?.trim() : '';
   const matchesNumber=({meta})=>!materials.cash(meta) && (
     meta.prNumber===linkedNumber || meta.lpoNumber===linkedNumber ||
-    (meta.orders||[]).some(order=>order.lpoNumber===linkedNumber));
+    (meta.orders||[]).some(order=>order.lpoNumber===linkedNumber || order.takamol===linkedNumber));
   let locateNumber=Boolean(linkedNumber),exactNumber=locateNumber;
   if(linkedNumber){
     type=stage='all';
@@ -176,9 +176,9 @@
   }
   function coverageDetails(meta) {
     if (materials.cash(meta) || !meta.coverage) return '';
-    const headings = ['سطر SAP','كود الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO','كميات الاستلام'];
+    const headings = ['سطر SAP','كود الصنف','وصف الصنف','الوحدة','كمية الطلب','المغطى بأوامر الشراء','بانتظار LPO','كميات الاستلام'];
     const rows = meta.coverage.map(line => {
-      const fields = [line.sap, line.code, line.unit, line.required, line.ordered, formatQuantity.format(window.WorkshopOrders.outstanding(line.required, line.ordered))];
+      const fields = [line.sap, line.code, line.description || '—', line.unit, line.required, line.ordered, formatQuantity.format(window.WorkshopOrders.outstanding(line.required, line.ordered))];
       return '<tr>' + fields.map(value => '<td>'+escape(value)+'</td>').join('') + '<td>'+(meta.stage === 'warehouse_approval' && !meta.orders.length ? 'بانتظار إصدار أمر الشراء' : coverageCount(line))+'</td></tr>';
     });
     return '<div class="detail-full delivery-table-wrap"><h4>تغطية بنود طلب الشراء</h4><table class="delivery-table"><thead><tr>' +
@@ -192,7 +192,7 @@
     const receiptEntry = feed?.deliverySheetUrl && orders.some(order => order.lines.length && !['received','cancelled','closed_unreceived'].includes(order.receiptState))
       ? `<p><a href="${escape(feed.deliverySheetUrl)}" target="_blank" rel="noopener noreferrer">تحديث الكمية في سجل التوريد</a> · <span>أدخل إجمالي المستلم حتى اليوم لكل بند.</span></p>` : '';
     const quantity=value=>value==null?'غير مسجل':number.format(value);
-    return `<div class="detail-full lpo-details"><h4>أوامر الشراء والاستلام</h4>${receiptEntry}${orders.map(order=>`<section class="lpo-card" data-stock-order="${escape(order.lpoNumber)}"><div class="lpo-heading"><h5>LPO <bdi>${escape(order.lpoNumber)}</bdi></h5>${order.lines.some(line=>line.itemCode)?movementLink('lpo',order.lpoNumber):''}<span class="stage stage-${escape(order.receiptState)}">${escape(window.WorkshopOrders.states[order.receiptState])}</span></div><dl class="lpo-meta"><div><dt>المورد</dt><dd>${escape(order.supplier||'غير مسجل')}</dd></div><div><dt>قيمة الأمر — درهم</dt><dd><bdi>${quantity(order.amountAed)}</bdi></dd></div><div><dt>تاريخ الإصدار</dt><dd>${escape(date(order.issuedDate)||'غير مسجل')}</dd></div><div><dt>موعد التوريد</dt><dd>${escape(date(order.dueDate)||'غير مسجل')}</dd></div><div><dt>تاريخ آخر استلام</dt><dd>${escape(date(order.lastReceiptDate)||'غير مسجل')}</dd></div></dl>${order.lines.length?`<div class="delivery-table-wrap" tabindex="0" role="region" aria-label="كميات التوريد"><table class="delivery-table"><caption class="sr-only">كميات التوريد</caption><thead><tr><th scope="col">البند / الصنف</th><th scope="col">كميات الاستلام</th><th scope="col">آخر استلام</th></tr></thead><tbody>${order.lines.map(line=>`<tr><th scope="row"><bdi>${escape(line.lineNumber)}${line.itemCode?' · '+escape(line.itemCode):''}</bdi><span>${escape(line.description)}</span>${movementLink('item',line.itemCode)}${line.notes?`<small>${escape(line.notes)}</small>`:''}</th><td>${orderCount(order, line)}</td><td>${escape(date(line.lastReceiptDate)||'غير مسجل')}</td></tr>`).join('')}</tbody></table></div>${!order.linesComplete?'<p class="purchase-sub">لم يتأكد تسجيل جميع بنود هذا الأمر.</p>':''}`:'<p class="missing-value">كميات الأصناف والاستلام لم تُسجل بعد.</p>'}${order.notes?`<p>${escape(order.notes)}</p>`:''}</section>`).join('')}<p class="purchase-sub">إغلاق طلب PR يتطلب تأكيد اكتمال جميع أوامره؛ اكتمال LPO واحد لا يغلق الطلب.</p></div>`;
+    return `<div class="detail-full lpo-details"><h4>أوامر الشراء والاستلام</h4>${receiptEntry}${orders.map(order=>`<section class="lpo-card" data-stock-order="${escape(order.lpoNumber)}"><div class="lpo-heading"><h5>LPO <bdi>${escape(order.lpoNumber)}</bdi></h5>${order.lines.some(line=>line.itemCode)?movementLink('lpo',order.lpoNumber):''}<span class="stage stage-${escape(order.receiptState)}">${escape(window.WorkshopOrders.states[order.receiptState])}</span></div><dl class="lpo-meta">${order.takamol?'<div><dt>رقم تكامل</dt><dd><bdi>'+escape(order.takamol)+'</bdi></dd></div>':''}<div><dt>المورد</dt><dd>${escape(order.supplier||'غير مسجل')}</dd></div><div><dt>قيمة الأمر — درهم</dt><dd><bdi>${quantity(order.amountAed)}</bdi></dd></div><div><dt>تاريخ الإصدار</dt><dd>${escape(date(order.issuedDate)||'غير مسجل')}</dd></div><div><dt>موعد التوريد</dt><dd>${escape(date(order.dueDate)||'غير مسجل')}</dd></div><div><dt>تاريخ آخر استلام</dt><dd>${escape(date(order.lastReceiptDate)||'غير مسجل')}</dd></div></dl>${order.lines.length?`<div class="delivery-table-wrap" tabindex="0" role="region" aria-label="كميات التوريد"><table class="delivery-table"><caption class="sr-only">كميات التوريد</caption><thead><tr><th scope="col">البند / الصنف</th><th scope="col">كميات الاستلام</th><th scope="col">آخر استلام</th></tr></thead><tbody>${order.lines.map(line=>`<tr><th scope="row"><bdi>${escape(line.lineNumber)}${line.itemCode?' · '+escape(line.itemCode):''}</bdi><span>${escape(line.description)}</span>${movementLink('item',line.itemCode)}${line.notes?`<small>${escape(line.notes)}</small>`:''}</th><td>${orderCount(order, line)}</td><td>${escape(date(line.lastReceiptDate)||'غير مسجل')}</td></tr>`).join('')}</tbody></table></div>${!order.linesComplete?'<p class="purchase-sub">لم يتأكد تسجيل جميع بنود هذا الأمر.</p>':''}`:'<p class="missing-value">كميات الأصناف والاستلام لم تُسجل بعد.</p>'}${order.notes?`<p>${escape(order.notes)}</p>`:''}</section>`).join('')}<p class="purchase-sub">إغلاق طلب PR يتطلب تأكيد اكتمال جميع أوامره؛ اكتمال LPO واحد لا يغلق الطلب.</p></div>`;
   }
   function detailRow(row){
     const {item,meta,linked}=row;
@@ -215,7 +215,7 @@
     if(!feed)return;
     const scope=scopedRows(),options=stageOptions(scope);
     const candidates=exactNumber?scope.filter(matchesNumber):scope;
-    const visible=candidates.filter(x=>matchesStage(x,stage,options)&&(exactNumber||!query||normal(I.search([x.item.title,...materials.search(x.item),x.meta.prNumber,materials.cash(x.meta)?null:x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(materials.cash(x.meta)?[]:x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
+    const visible=candidates.filter(x=>matchesStage(x,stage,options)&&(exactNumber||!query||normal(I.search([x.item.title,...materials.search(x.item),x.meta.prNumber,materials.cash(x.meta)?null:x.meta.lpoNumber,x.meta.budgetCode,x.item.status,x.item.owner,x.item.followUpWith,x.item.action,typeLabels[model.transactionType(x.meta)],model.stageLabel(x.meta),...(materials.cash(x.meta)?[]:x.meta.orders||[]).flatMap(o=>[o.lpoNumber,o.takamol,o.supplier,...o.lines.flatMap(l=>[l.itemCode,l.description])])])).includes(normal(query))));
     window.WorkshopPresentation?.setItems('procurement', visible.map(({item})=>item), stage==='all'?typeLabels[type]:(Object.fromEntries(options)[stage]||'حالات أخرى'));
     $('pr-count').textContent=visible.length+' / '+scope.length;
     $('pr-empty').hidden=visible.length!==0;$('pr-records').hidden=visible.length===0;

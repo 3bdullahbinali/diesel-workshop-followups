@@ -209,6 +209,8 @@ Object.assign(window.WorkshopEnglish, {
   "المغطى بأوامر الشراء": "Quantity covered by LPOs",
   "سطر SAP": "SAP line",
   "كود الصنف": "Material code",
+  "وصف الصنف": "Material description",
+  "رقم تكامل": "Takamol No.",
   "معاملات الشراء": "Procurement transactions",
   "جميع المعاملات": "All transactions",
   "عرض جميع المعاملات": "Show all transactions",

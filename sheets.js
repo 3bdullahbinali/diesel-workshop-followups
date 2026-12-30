@@ -188,9 +188,9 @@
     const readEquipment=query(config.spreadsheetId,equipmentSheetName,'A1:K2001',8000)
       .then(response=>equipmentEntries(tableRows(response,equipmentHeaders)))
       .catch(()=>null);
-    const readOrders=config.orderSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.orderSheetId,'A1:K5001').then(r=>tableRows(r,root.WorkshopOrders.orderHeaders));
+    const readOrders=config.orderSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.orderSheetId,'A1:L5001').then(r=>tableRows(r,root.WorkshopOrders.orderHeaders,['رقم تكامل']));
     const readLines=config.deliverySheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.deliverySheetId,'A1:J20001').then(r=>tableRows(r,root.WorkshopOrders.lineHeaders));
-    const readRequestLines=config.requestLineSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.requestLineSheetId,'A1:F20001').then(r=>tableRows(r,root.WorkshopOrders.requestLineHeaders));
+    const readRequestLines=config.requestLineSheetId==null?Promise.resolve([]):query(config.spreadsheetId,config.requestLineSheetId,'A1:G20001').then(r=>tableRows(r,root.WorkshopOrders.requestLineHeaders,['وصف الصنف']));
     // AA:AB add transaction type/phase; older sheets remain valid unchanged.
     const materials = root.WorkshopMaterials;
     // A temporary failure in the cash ledger must not replace a live record with a zero.

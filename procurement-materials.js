@@ -88,18 +88,20 @@
       required:line.ordered, received:root.WorkshopOrders.receivedQuantity(order,line)
     })));
     // One SAP line may be split across several orders. Order quantities are not line counts.
-    const catalogue = group(requestRows, r=>text(r[1]));
+    // Some source documents identify a material but give no SAP line number.
+    // Group it by material for display only. Coverage still requires real SAP lines.
+    const catalogue = group(requestRows, r=>text(r[1]) || (text(r[2]) ? 'material:'+text(r[2]) : ''));
     const totals = distinct(requestRows.map(r=>count(r[5])));
     const lines = [];
     const requestCodes = group([...catalogue.values()],rows=>text(rows[0][2]));
     let duplicate = false;
-    for (const [id, rows] of catalogue) {
+    for (const rows of catalogue.values()) {
       const r=rows[0], code=text(r[2]), unit=text(r[3]);
       const matches = delivery.filter(l=>code && l.code===code && text(l.unit).toUpperCase()===unit.toUpperCase());
       const repeated=(requestCodes.get(code)?.length||0)>1;
       if(rows.length>1 || (repeated && matches.length)) duplicate=true;
       const known = repeated ? [] : matches.filter(l=>l.received!=null);
-      lines.push({id,code,unit,description:matches.find(l=>l.description)?.description || '',
+      lines.push({id:text(r[1]),code,unit,description:text(r[6]) || matches.find(l=>l.description)?.description || '',
         required:number(r[4]),received:known.length ? known.reduce((a,l)=>a+l.received,0) : null});
     }
     const groups = group(delivery, l=>l.code ? JSON.stringify([l.code,text(l.unit).toUpperCase()]) : l);

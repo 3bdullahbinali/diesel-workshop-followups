@@ -3,3 +3,10 @@
 @media(max-width:760px){.pump-finder{padding:17px;margin:16px 0;border-radius:12px}.pf-results{grid-template-columns:1fr}.pf-heading{gap:10px}.pf-heading p{font-size:.82rem}.pf-form>div{flex-wrap:wrap}.pf-form input{flex-basis:100%;font-size:16px}.pf-form button{flex:1}.pf-card{padding:15px}.pf-facts{gap:8px 12px}.pf-id{max-width:36%}}
 .pf-coordinates{margin:10px 0 14px;padding:10px 12px;border:1px solid #e0e7df;border-radius:7px;background:#fafbf8;min-width:0}.pf-coordinates>span{display:block;color:#64746b;font-size:.77rem}.pf-coordinates>span small{font:inherit}.pf-coordinates>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:4px}.pf-coordinate-value{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9rem;font-variant-numeric:tabular-nums;unicode-bidi:isolate;overflow-wrap:anywhere;user-select:all}.pf-coordinates button{border:1px solid #c3d1c6;border-radius:6px;padding:6px 12px;background:white;color:#285b46;cursor:pointer;min-height:36px;font-size:.78rem}.pf-coordinate-missing p{font-size:.8rem;color:#69756d;margin:4px 0 0}.pf-history .pf-coordinates{margin:6px 0 10px;padding:7px 10px}.pf-coordinates a{font-size:.76rem;color:#236451;text-decoration:underline}.sector-coordinates bdi{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;unicode-bidi:isolate;user-select:all}
 @media(prefers-reduced-motion:reduce){.pump-finder *{scroll-behavior:auto}}
+
+.pump-finder .pf-ownership{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:14px}
+.pump-finder .pf-ownership button{min-height:42px;border:1px solid #bfcbc4;border-radius:9px;padding:6px 12px;background:#fff;color:#264f43;font-size:.87rem;cursor:pointer}
+.pump-finder .pf-ownership button:hover{border-color:#417968}
+.pump-finder .pf-ownership button[aria-pressed=true]{background:#17493f;color:#fff;border-color:#17493f;font-weight:700}
+.pump-finder .pf-ownership span{font-variant-numeric:tabular-nums}
+.pump-finder .pf-subtype{display:inline-block;margin-block-end:8px;font-size:.8rem;background:#fff3e7;color:#7e4a1d;border-radius:6px;padding:2px 8px}
